@@ -575,22 +575,21 @@ function populateReviewForm() {
 
   (cv.experiences || []).forEach((exp, idx) => {
     const card = document.createElement('div');
-    card.className = 'item-sub-card exp-card-item';
+    card.className = 'exp-card-item';
     const dateRange = formatChronologicalDateRange(exp.startYear, exp.finishYear, exp.isCurrent);
     card.innerHTML = `
-      <div class="item-sub-header">
-        <div class="exp-card-titles" style="flex: 1; display: flex; gap: 6px; flex-wrap: wrap;">
-          <input type="text" class="input-field input-sm font-latin exp-edit-role" value="${exp.roleTitle || ''}" placeholder="عنوان شغلی (مثلاً Full-Stack Developer)" style="font-weight: 600; flex: 1; min-width: 130px;">
-          <input type="text" class="input-field input-sm font-latin exp-edit-company" value="${exp.company || ''}" placeholder="نام شرکت (مثلاً RoostKit)" style="color: var(--jv-cobalt); font-weight: 600; width: 130px;">
+      <div class="card-top-row">
+        <div class="card-inputs-grid">
+          <input type="text" class="exp-input-field exp-input-role font-latin exp-edit-role" value="${exp.roleTitle || ''}" placeholder="عنوان شغلی (مثلاً Full-Stack Developer)" dir="auto">
+          <span class="card-at-separator font-mono">@</span>
+          <input type="text" class="exp-input-field exp-input-company font-latin exp-edit-company" value="${exp.company || ''}" placeholder="نام شرکت" dir="auto">
         </div>
-        <div class="item-sub-actions">
+        <div class="card-meta-actions">
           <span class="item-sub-meta font-mono">${dateRange}</span>
           <button class="btn-card-del" data-idx="${idx}" title="حذف این سابقه">✕</button>
         </div>
       </div>
-      <div class="item-sub-desc font-latin" style="margin-top: 6px;" dir="auto">
-        <textarea class="textarea-field input-sm exp-edit-desc" rows="2" placeholder="توضیحات و دستاوردها..." style="font-size: 11px; line-height: 1.5;">${exp.desc || ''}</textarea>
-      </div>
+      <textarea class="exp-desc-area font-latin exp-edit-desc" rows="2" placeholder="توضیحات و دستاوردهای این سابقه..." dir="ltr">${exp.desc || ''}</textarea>
     `;
 
     card.querySelector('.exp-edit-role').addEventListener('input', (e) => {
@@ -618,22 +617,20 @@ function populateReviewForm() {
 
   (cv.educations || []).forEach((edu, idx) => {
     const card = document.createElement('div');
-    card.className = 'item-sub-card';
+    card.className = 'edu-card-item';
     const dateRange = formatChronologicalDateRange(edu.startYear, edu.finishYear, false);
     card.innerHTML = `
-      <div class="item-sub-header">
-        <div style="flex: 1; display: flex; gap: 6px; flex-wrap: wrap;">
-          <input type="text" class="input-field input-sm edu-edit-degree" value="${edu.degree || ''}" placeholder="مقطع (مثلاً کارشناسی)" style="width: 90px; font-weight: 600;">
-          <input type="text" class="input-field input-sm edu-edit-field" value="${edu.field || ''}" placeholder="رشته تحصیلی (مثلاً مهندسی کامپیوتر)" style="flex: 1; min-width: 120px; font-weight: 600;">
+      <div class="card-top-row">
+        <div class="card-inputs-grid">
+          <input type="text" class="exp-input-field font-latin edu-edit-degree" value="${edu.degree || ''}" placeholder="مقطع (مثلاً کارشناسی)" style="max-width: 95px;" dir="auto">
+          <input type="text" class="exp-input-field font-latin edu-edit-field" value="${edu.field || ''}" placeholder="رشته تحصیلی (مثلاً مهندسی کامپیوتر)" style="flex: 1;" dir="auto">
         </div>
-        <div class="item-sub-actions">
+        <div class="card-meta-actions">
           <span class="item-sub-meta font-mono">${dateRange}</span>
           <button class="btn-card-del" data-idx="${idx}" title="حذف">✕</button>
         </div>
       </div>
-      <div style="margin-top: 6px;" dir="auto">
-        <input type="text" class="input-field input-sm edu-edit-inst" value="${edu.institution || ''}" placeholder="نام دانشگاه یا موسسه آموزشی (مثلاً دانشگاه مازندران)" style="font-size: 11px;">
-      </div>
+      <input type="text" class="exp-input-field font-latin edu-edit-inst" value="${edu.institution || ''}" placeholder="نام دانشگاه یا موسسه (مثلاً دانشگاه مازندران)" dir="auto">
     `;
 
     card.querySelector('.edu-edit-degree').addEventListener('input', (e) => {
@@ -674,7 +671,7 @@ function saveReviewInputsToState() {
   });
 
   // Read latest values from education input cards
-  const eduCards = document.querySelectorAll('#wiz-rev-edu-list .item-sub-card');
+  const eduCards = document.querySelectorAll('#wiz-rev-edu-list .edu-card-item');
   eduCards.forEach((card, idx) => {
     if (appState.parsedPdfCv.educations[idx]) {
       const deg = card.querySelector('.edu-edit-degree')?.value.trim();
