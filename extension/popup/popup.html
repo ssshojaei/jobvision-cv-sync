@@ -273,15 +273,50 @@
               شوند.</p>
 
             <div class="upload-dropzone" id="wiz-dropzone">
-              <svg viewBox="0 0 40 40" width="36" height="36" fill="none" stroke="currentColor" stroke-width="1.5">
-                <path d="M12 6h11l7 7v21H12V6z" />
-                <polyline points="23 6 23 13 30 13" />
-                <line x1="16" y1="18" x2="24" y2="18" />
-                <line x1="16" y1="23" x2="24" y2="23" />
-              </svg>
-              <p class="dropzone-text" id="wiz-dropzone-text" data-i18n="wizard.step3Drop">فایل PDF رزومه را اینجا رها
-                کنید یا کلیک نمایید</p>
-              <button class="btn btn-paper" id="btn-wiz-browse" data-i18n="wizard.step3Browse">انتخاب فایل PDF</button>
+              <!-- Idle State -->
+              <div class="dropzone-idle-content" id="wiz-dropzone-idle">
+                <div class="dropzone-icon-wrap">
+                  <svg viewBox="0 0 40 40" width="36" height="36" fill="none" stroke="currentColor" stroke-width="1.5">
+                    <path d="M12 6h11l7 7v21H12V6z" />
+                    <polyline points="23 6 23 13 30 13" />
+                    <line x1="16" y1="18" x2="24" y2="18" />
+                    <line x1="16" y1="23" x2="24" y2="23" />
+                  </svg>
+                </div>
+                <p class="dropzone-text" id="wiz-dropzone-text" data-i18n="wizard.step3Drop">فایل PDF رزومه را اینجا رها
+                  کنید یا کلیک نمایید</p>
+                <button class="btn btn-paper" id="btn-wiz-browse" data-i18n="wizard.step3Browse">انتخاب فایل PDF</button>
+              </div>
+
+              <!-- Active Processing / Scanning State -->
+              <div class="dropzone-loading-content hidden" id="wiz-dropzone-loading">
+                <div class="scanning-doc-wrap">
+                  <div class="scanning-pulse-ring"></div>
+                  <div class="scanning-doc-icon">
+                    <svg viewBox="0 0 40 40" width="36" height="36" fill="none" stroke="currentColor" stroke-width="1.5">
+                      <path d="M12 6h11l7 7v21H12V6z" />
+                      <polyline points="23 6 23 13 30 13" />
+                      <line x1="16" y1="18" x2="24" y2="18" />
+                      <line x1="16" y1="23" x2="24" y2="23" />
+                    </svg>
+                    <div class="scanning-laser-beam"></div>
+                  </div>
+                </div>
+
+                <div class="parsing-file-badge font-mono" id="wiz-parsing-filename">Resume.pdf</div>
+
+                <div class="parsing-status-group">
+                  <div class="parsing-status-header">
+                    <span class="btn-spinner btn-spinner-cobalt btn-spinner-sm"></span>
+                    <span class="parsing-step-pill font-mono" id="wiz-parsing-stage">گام ۱ از ۳</span>
+                  </div>
+                  <div class="parsing-status-msg" id="wiz-parsing-msg">در حال خواندن و استخراج ساختار فایل PDF…</div>
+                </div>
+
+                <div class="parsing-progress-bar-wrap">
+                  <div class="parsing-progress-bar" id="wiz-parsing-progress" style="width: 25%;"></div>
+                </div>
+              </div>
             </div>
 
             <div class="upload-error-box hidden" id="wiz-upload-error"></div>

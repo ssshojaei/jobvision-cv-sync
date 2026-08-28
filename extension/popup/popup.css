@@ -584,11 +584,177 @@ body {
   background-color: var(--color-paper);
   margin-bottom: var(--space-4);
   cursor: pointer;
+  transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+  position: relative;
+  overflow: hidden;
 }
 
 .upload-dropzone:hover {
   border-color: var(--color-cobalt);
   background-color: rgba(59, 76, 224, 0.02);
+}
+
+.upload-dropzone.dragover {
+  border-color: var(--color-cobalt);
+  background-color: rgba(59, 76, 224, 0.06);
+  transform: scale(1.01);
+}
+
+.upload-dropzone.is-loading {
+  border-style: solid;
+  border-color: rgba(59, 76, 224, 0.35);
+  background: linear-gradient(180deg, rgba(59, 76, 224, 0.03) 0%, rgba(242, 169, 59, 0.03) 100%);
+  cursor: default;
+  box-shadow: 0 4px 16px rgba(59, 76, 224, 0.08);
+}
+
+.dropzone-idle-content,
+.dropzone-loading-content {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  transition: opacity 0.2s ease, transform 0.2s ease;
+}
+
+.dropzone-icon-wrap {
+  color: var(--color-text-muted);
+  margin-bottom: 4px;
+  transition: transform 0.2s ease, color 0.2s ease;
+}
+
+.upload-dropzone:hover .dropzone-icon-wrap {
+  color: var(--color-cobalt);
+  transform: translateY(-2px);
+}
+
+/* Scanning Animation in Dropzone */
+.scanning-doc-wrap {
+  position: relative;
+  width: 58px;
+  height: 58px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: var(--space-2);
+}
+
+.scanning-pulse-ring {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  background-color: rgba(59, 76, 224, 0.15);
+  animation: pulseRing 1.8s cubic-bezier(0.25, 1, 0.5, 1) infinite;
+  pointer-events: none;
+}
+
+.scanning-doc-icon {
+  position: relative;
+  width: 48px;
+  height: 48px;
+  background-color: #FFFFFF;
+  border: 1.5px solid var(--color-cobalt);
+  border-radius: var(--radius-card);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--color-cobalt);
+  box-shadow: 0 2px 8px rgba(59, 76, 224, 0.15);
+  overflow: hidden;
+  z-index: 1;
+}
+
+.scanning-laser-beam {
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 2px;
+  background: linear-gradient(90deg, transparent, #3B4CE0 30%, #F2A93B 70%, transparent);
+  box-shadow: 0 0 6px #3B4CE0, 0 0 10px #F2A93B;
+  animation: scanLaser 1.8s cubic-bezier(0.45, 0.05, 0.55, 0.95) infinite;
+  pointer-events: none;
+}
+
+.parsing-file-badge {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--color-ink);
+  background-color: var(--color-surface-subtle);
+  border: 1px solid var(--color-border);
+  padding: 3px 10px;
+  border-radius: var(--radius-pill);
+  margin-bottom: var(--space-2);
+  max-width: 260px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.parsing-status-group {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  margin-bottom: var(--space-2);
+}
+
+.parsing-status-header {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.parsing-step-pill {
+  font-size: 10px;
+  font-weight: 700;
+  color: var(--color-cobalt);
+  background-color: rgba(59, 76, 224, 0.1);
+  padding: 2px 6px;
+  border-radius: var(--radius-pill);
+}
+
+.parsing-status-msg {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--color-ink);
+  min-height: 18px;
+  text-align: center;
+  transition: opacity 0.2s ease;
+  animation: textGentlePulse 2s ease-in-out infinite;
+}
+
+.parsing-progress-bar-wrap {
+  width: 220px;
+  max-width: 90%;
+  height: 5px;
+  background-color: var(--color-surface-subtle);
+  border-radius: 999px;
+  overflow: hidden;
+  position: relative;
+  margin-top: 4px;
+}
+
+.parsing-progress-bar {
+  height: 100%;
+  background: linear-gradient(90deg, var(--color-cobalt), var(--color-marigold));
+  border-radius: 999px;
+  transition: width 0.35s cubic-bezier(0.4, 0, 0.2, 1);
+  position: relative;
+  overflow: hidden;
+}
+
+.parsing-progress-bar::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.6), transparent);
+  animation: shimmerSlide 1.2s cubic-bezier(0.4, 0, 0.2, 1) infinite;
 }
 
 .dropzone-text {
@@ -876,14 +1042,45 @@ body {
   background-color: var(--color-paper);
 }
 
+.btn.is-loading {
+  pointer-events: none;
+  opacity: 0.85;
+  cursor: wait;
+}
+
 .btn-spinner {
-  width: 12px;
-  height: 12px;
-  border: 2px solid #FFFFFF;
-  border-top-color: transparent;
+  width: 13px;
+  height: 13px;
+  border: 2px solid rgba(255, 255, 255, 0.35);
+  border-top-color: #FFFFFF;
   border-radius: 50%;
-  animation: spin 0.6s linear infinite;
+  animation: spin 0.65s cubic-bezier(0.4, 0, 0.2, 1) infinite;
   display: inline-block;
+  vertical-align: middle;
+  flex-shrink: 0;
+}
+
+.btn-spinner.btn-spinner-cobalt {
+  border-color: rgba(59, 76, 224, 0.2);
+  border-top-color: var(--color-cobalt);
+}
+
+.btn-spinner.btn-spinner-sm {
+  width: 11px;
+  height: 11px;
+  border-width: 1.5px;
+}
+
+.skeleton {
+  background: linear-gradient(90deg, #F0F2EB 25%, #E4E4DE 50%, #F0F2EB 75%);
+  background-size: 200% 100%;
+  animation: skeletonWave 1.5s infinite;
+  border-radius: var(--radius-tag);
+}
+
+@keyframes skeletonWave {
+  0% { background-position: 200% 0; }
+  100% { background-position: -200% 0; }
 }
 
 @keyframes spin {

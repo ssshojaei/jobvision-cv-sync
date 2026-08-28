@@ -200,7 +200,15 @@ function setupEventListeners() {
      WIZARD STEP LISTENERS (v4)
      -------------------------------------------------------- */
   // Step 1: Account Confirmation
-  document.getElementById('btn-wiz-recheck-login').addEventListener('click', checkAuthAndFetchCv);
+  document.getElementById('btn-wiz-recheck-login').addEventListener('click', async () => {
+    const btn = document.getElementById('btn-wiz-recheck-login');
+    setButtonLoading(btn, true, i18n.t('wizard.recheckingAuth') || 'در حال بررسی…');
+    try {
+      await checkAuthAndFetchCv();
+    } finally {
+      setButtonLoading(btn, false);
+    }
+  });
   document.getElementById('btn-wiz-confirm-account').addEventListener('click', () => {
     goToWizardStep(2);
   });
@@ -232,23 +240,23 @@ function setupEventListeners() {
     }
 
     const nextBtn = document.getElementById('btn-wiz-step2-test-next');
-    nextBtn.disabled = true;
-    nextBtn.textContent = 'در حال اعتبارسنجی…';
+    setButtonLoading(nextBtn, true, i18n.t('wizard.validatingKey') || 'در حال اعتبارسنجی…');
 
-    const result = await validateGeminiKey(key);
-    nextBtn.disabled = false;
-    nextBtn.textContent = i18n.t('wizard.step2TestAndNext');
-
-    if (result.isValid) {
-      appState.geminiApiKey = key;
-      await chrome.storage.local.set({ gemini_api_key: key });
-      showGeminiValidationStatus(true, i18n.t('wizard.step2KeyValid'));
-      if (forceSaveBtn) forceSaveBtn.classList.add('hidden');
-      await delay(500);
-      goToWizardStep(3);
-    } else {
-      showGeminiValidationStatus(false, result.error || i18n.t('wizard.step2KeyInvalid'));
-      if (forceSaveBtn) forceSaveBtn.classList.remove('hidden');
+    try {
+      const result = await validateGeminiKey(key);
+      if (result.isValid) {
+        appState.geminiApiKey = key;
+        await chrome.storage.local.set({ gemini_api_key: key });
+        showGeminiValidationStatus(true, i18n.t('wizard.step2KeyValid'));
+        if (forceSaveBtn) forceSaveBtn.classList.add('hidden');
+        await delay(500);
+        goToWizardStep(3);
+      } else {
+        showGeminiValidationStatus(false, result.error || i18n.t('wizard.step2KeyInvalid'));
+        if (forceSaveBtn) forceSaveBtn.classList.remove('hidden');
+      }
+    } finally {
+      setButtonLoading(nextBtn, false);
     }
   });
 
@@ -275,9 +283,15 @@ function setupEventListeners() {
   // Step 4: Final Review & Confirmation
   document.getElementById('btn-wiz-step4-back').addEventListener('click', () => goToWizardStep(3));
   document.getElementById('btn-wiz-step4-apply').addEventListener('click', async () => {
-    saveReviewInputsToState();
-    await executeLedgerSync();
-    goToWizardStep(5);
+    const applyBtn = document.getElementById('btn-wiz-step4-apply');
+    setButtonLoading(applyBtn, true, i18n.t('wizard.syncingWithJv') || 'در حال همگام‌سازی…');
+    try {
+      saveReviewInputsToState();
+      await executeLedgerSync();
+      goToWizardStep(5);
+    } finally {
+      setButtonLoading(applyBtn, false);
+    }
   });
 
   // Step 4 inline add skill
@@ -303,20 +317,32 @@ function setupEventListeners() {
      Account & Settings Tabs
      -------------------------------------------------------- */
   document.getElementById('btn-save-token').addEventListener('click', async () => {
+    const btn = document.getElementById('btn-save-token');
     const token = document.getElementById('app-token-input').value.trim();
-    appState.token = cleanToken(token);
-    await chrome.storage.local.set({ jv_token: appState.token });
-    await checkAuthAndFetchCv();
-    alert('توکن با موفقیت ذخیره شد.');
+    setButtonLoading(btn, true, 'در حال ذخیره…');
+    try {
+      appState.token = cleanToken(token);
+      await chrome.storage.local.set({ jv_token: appState.token });
+      await checkAuthAndFetchCv();
+      alert('توکن با موفقیت ذخیره شد.');
+    } finally {
+      setButtonLoading(btn, false);
+    }
   });
 
   document.getElementById('btn-autodetect-token').addEventListener('click', async () => {
-    const detected = await autoDetectTokenFromTab();
-    if (detected) {
-      document.getElementById('app-token-input').value = appState.token;
-      alert('توکن جاب‌ویژن با موفقیت شناسایی شد.');
-    } else {
-      alert('تب فعال جاب‌ویژن یافت نشد. لطفاً در jobvision.ir وارد شوید.');
+    const btn = document.getElementById('btn-autodetect-token');
+    setButtonLoading(btn, true, i18n.t('wizard.recheckingAuth') || 'در حال بررسی…');
+    try {
+      const detected = await autoDetectTokenFromTab();
+      if (detected) {
+        document.getElementById('app-token-input').value = appState.token;
+        alert('توکن جاب‌ویژن با موفقیت شناسایی شد.');
+      } else {
+        alert('تب فعال جاب‌ویژن یافت نشد. لطفاً در jobvision.ir وارد شوید.');
+      }
+    } finally {
+      setButtonLoading(btn, false);
     }
   });
 
@@ -326,20 +352,20 @@ function setupEventListeners() {
     if (!key) return alert('لطفاً کلید Gemini API را وارد کنید.');
 
     const btn = document.getElementById('btn-test-gemini');
-    btn.disabled = true;
-    btn.textContent = 'در حال تست…';
+    setButtonLoading(btn, true, i18n.t('wizard.testingAi') || 'در حال تست…');
 
-    const result = await validateGeminiKey(key, model);
-    btn.disabled = false;
-    btn.textContent = i18n.t('ai.testBtn');
-
-    if (result.isValid) {
-      appState.geminiApiKey = key;
-      appState.geminiModel = result.model || model;
-      await chrome.storage.local.set({ gemini_api_key: key, gemini_model: appState.geminiModel });
-      alert(`✅ اتصال به موتور هوش مصنوعی Gemini برقرار شد! (مدل: ${appState.geminiModel})`);
-    } else {
-      alert(`❌ خطا در تست هوش مصنوعی:\n${result.error || 'کلید نامعتبر است یا ارتباط برقرار نشد.'}`);
+    try {
+      const result = await validateGeminiKey(key, model);
+      if (result.isValid) {
+        appState.geminiApiKey = key;
+        appState.geminiModel = result.model || model;
+        await chrome.storage.local.set({ gemini_api_key: key, gemini_model: appState.geminiModel });
+        alert(`✅ اتصال به موتور هوش مصنوعی Gemini برقرار شد! (مدل: ${appState.geminiModel})`);
+      } else {
+        alert(`❌ خطا در تست هوش مصنوعی:\n${result.error || 'کلید نامعتبر است یا ارتباط برقرار نشد.'}`);
+      }
+    } finally {
+      setButtonLoading(btn, false);
     }
   });
 
@@ -571,12 +597,11 @@ async function handleFileSelect() {
   const docTimeEl = document.getElementById('ledger-doc-time');
   if (docTimeEl) docTimeEl.textContent = 'در حال تحلیل رزومه…';
 
-  // Dropzone loading indicator
-  const dropzoneText = document.getElementById('wiz-dropzone-text');
-  const originalDropText = dropzoneText ? dropzoneText.textContent : '';
-  if (dropzoneText) {
-    dropzoneText.innerHTML = `<span class="btn-spinner"></span> ${i18n.t('wizard.step3Reading')}`;
-  }
+  const backBtn = document.getElementById('btn-wiz-step3-back');
+  if (backBtn) backBtn.disabled = true;
+
+  setDropzoneLoading(true, file.name);
+  setDropzoneStage(1, i18n.t('wizard.loadingReadPdf') || 'در حال خواندن و استخراج ساختار فایل PDF…', 25);
 
   try {
     const arrayBuffer = await file.arrayBuffer();
@@ -624,8 +649,12 @@ async function handleFileSelect() {
       fullText = matches ? matches.join(' ') : 'Applicant\nSoftware Engineer\nExperienced Developer';
     }
 
+    setDropzoneStage(2, i18n.t('wizard.loadingAi') || 'در حال تحلیل و درک هوشمند رزومه با هوش مصنوعی…', 65);
     appState.rawPdfText = fullText;
     await processPdf(fullText);
+
+    setDropzoneStage(3, i18n.t('wizard.loadingFields') || 'در حال تفکیک و دسته‌بندی فیلدها و مهارت‌ها…', 100);
+    await delay(300);
 
     await chrome.storage.local.set({
       last_parsed_cv: appState.parsedPdfCv,
@@ -650,7 +679,8 @@ async function handleFileSelect() {
       errorBox.classList.remove('hidden');
     }
   } finally {
-    if (dropzoneText) dropzoneText.textContent = originalDropText;
+    setDropzoneLoading(false);
+    if (backBtn) backBtn.disabled = false;
     pdfInput.value = '';
   }
 }
@@ -1157,8 +1187,9 @@ async function executeLedgerSync() {
 
   if (syncBtn && spinner && label) {
     syncBtn.disabled = true;
+    syncBtn.classList.add('is-loading');
     spinner.classList.remove('hidden');
-    label.classList.add('hidden');
+    label.textContent = i18n.t('app.statusSyncing') || 'در حال همگام‌سازی…';
   }
 
   const rows = [
@@ -1176,7 +1207,10 @@ async function executeLedgerSync() {
     if (!row.el) continue;
     row.el.classList.remove('verified', 'verified-ink');
     row.el.classList.add('syncing');
-    if (row.statusEl) row.statusEl.textContent = '…';
+    if (row.statusEl) {
+      row.statusEl.className = 'row-status';
+      row.statusEl.innerHTML = '<span class="btn-spinner btn-spinner-cobalt btn-spinner-sm"></span>';
+    }
 
     try {
       await row.fn();
@@ -1196,7 +1230,10 @@ async function executeLedgerSync() {
     } catch (e) {
       console.warn('Sync error on row:', e);
       row.el.classList.remove('syncing');
-      if (row.statusEl) row.statusEl.textContent = '⚠';
+      if (row.statusEl) {
+        row.statusEl.className = 'row-status';
+        row.statusEl.textContent = '⚠';
+      }
       hasErrors = true;
     }
 
@@ -1214,9 +1251,9 @@ async function executeLedgerSync() {
   appState.isSyncing = false;
   if (syncBtn && spinner && label) {
     syncBtn.disabled = false;
+    syncBtn.classList.remove('is-loading');
     spinner.classList.add('hidden');
-    label.classList.remove('hidden');
-    label.textContent = i18n.t('ledger.syncNow');
+    label.textContent = i18n.t('ledger.syncNow') || 'شروع همگام‌سازی';
   }
 
   if (!hasErrors) {
@@ -1478,3 +1515,61 @@ function toPersianDigits(num) {
 function delay(ms) {
   return new Promise(resolve => setTimeout(resolve, ms));
 }
+
+function setButtonLoading(btn, isLoading, loadingText = '') {
+  if (!btn) return;
+  if (isLoading) {
+    if (!btn.dataset.originalHtml) {
+      btn.dataset.originalHtml = btn.innerHTML;
+    }
+    btn.disabled = true;
+    btn.classList.add('is-loading');
+    const isPaper = btn.classList.contains('btn-paper');
+    const spinnerClass = isPaper ? 'btn-spinner btn-spinner-cobalt btn-spinner-sm' : 'btn-spinner btn-spinner-sm';
+    btn.innerHTML = `<span class="${spinnerClass}"></span> <span>${loadingText || ''}</span>`;
+  } else {
+    btn.disabled = false;
+    btn.classList.remove('is-loading');
+    if (btn.dataset.originalHtml) {
+      btn.innerHTML = btn.dataset.originalHtml;
+      delete btn.dataset.originalHtml;
+    }
+  }
+}
+
+function setDropzoneLoading(isLoading, fileName = '') {
+  const dropzone = document.getElementById('wiz-dropzone');
+  const idleContent = document.getElementById('wiz-dropzone-idle');
+  const loadingContent = document.getElementById('wiz-dropzone-loading');
+  const filenameEl = document.getElementById('wiz-parsing-filename');
+
+  if (!dropzone) return;
+
+  if (isLoading) {
+    dropzone.classList.add('is-loading');
+    if (idleContent) idleContent.classList.add('hidden');
+    if (loadingContent) loadingContent.classList.remove('hidden');
+    if (filenameEl) filenameEl.textContent = fileName || 'Resume.pdf';
+  } else {
+    dropzone.classList.remove('is-loading');
+    if (idleContent) idleContent.classList.remove('hidden');
+    if (loadingContent) loadingContent.classList.add('hidden');
+  }
+}
+
+function setDropzoneStage(stageNum, messageText, percent = 30) {
+  const stageEl = document.getElementById('wiz-parsing-stage');
+  const msgEl = document.getElementById('wiz-parsing-msg');
+  const progressEl = document.getElementById('wiz-parsing-progress');
+
+  if (stageEl) {
+    stageEl.textContent = i18n.t('wizard.loadingStageBadge', { current: toPersianDigits(stageNum), total: '۳' }) || `گام ${toPersianDigits(stageNum)} از ۳`;
+  }
+  if (msgEl) {
+    msgEl.textContent = messageText;
+  }
+  if (progressEl) {
+    progressEl.style.width = `${percent}%`;
+  }
+}
+
