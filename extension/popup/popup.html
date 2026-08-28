@@ -1,5 +1,6 @@
 <!DOCTYPE html>
 <html lang="fa" dir="rtl">
+
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -7,6 +8,7 @@
   <link rel="stylesheet" href="../design-tokens.css">
   <link rel="stylesheet" href="popup.css">
 </head>
+
 <body>
   <div class="app-container">
     <!-- Header: Wordmark & Single Source of Truth Status Pill -->
@@ -23,15 +25,15 @@
     <!-- Hidden PDF file input -->
     <input type="file" id="app-pdf-input" accept="application/pdf" class="file-input-hidden">
 
-    <!-- MODE A: First-Run Wizard Locked Step Strip -->
+    <!-- MODE A: First-Run Wizard Locked Step Strip (v4) -->
     <nav class="wizard-step-strip hidden" id="wizard-step-strip">
-      <div class="step-strip-item active" data-step="1" id="step-nav-1" data-i18n="wizard.step1">۱. اتصال</div>
+      <div class="step-strip-item active" data-step="1" id="step-nav-1" data-i18n="wizard.step1">۱. ورود و اتصال</div>
       <div class="step-strip-arrow">‹</div>
-      <div class="step-strip-item" data-step="2" id="step-nav-2" data-i18n="wizard.step2">۲. افزودن رزومه</div>
+      <div class="step-strip-item" data-step="2" id="step-nav-2" data-i18n="wizard.step2">۲. هوش مصنوعی</div>
       <div class="step-strip-arrow">‹</div>
-      <div class="step-strip-item" data-step="3" id="step-nav-3" data-i18n="wizard.step3">۳. بازبینی</div>
+      <div class="step-strip-item" data-step="3" id="step-nav-3" data-i18n="wizard.step3">۳. آپلود رزومه</div>
       <div class="step-strip-arrow">‹</div>
-      <div class="step-strip-item" data-step="4" id="step-nav-4" data-i18n="wizard.step4">۴. تایید نهایی</div>
+      <div class="step-strip-item" data-step="4" id="step-nav-4" data-i18n="wizard.step4">۴. بازبینی نهایی</div>
       <div class="step-strip-arrow">‹</div>
       <div class="step-strip-item" data-step="5" id="step-nav-5" data-i18n="wizard.step5">۵. پایان</div>
     </nav>
@@ -46,15 +48,15 @@
       <button class="nav-tab" data-tab="tab-about" data-i18n="nav.about">درباره</button>
     </nav>
 
-    <!-- Main Scrollable Tab Panels -->
+    <!-- Main Scrollable Content -->
     <main class="app-content">
       <!-- ==========================================================
-           TAB 1: Field Ledger (Ongoing View)
+           TAB 1: Field Ledger (Steady State View)
            ========================================================== -->
       <section id="tab-ledger" class="tab-panel active">
-        <!-- Top Action Bar -->
         <div class="panel-action-bar">
-          <button class="btn btn-paper btn-sm" id="btn-toggle-expand-all" data-i18n="ledger.reviewAll">بازبینی همه فیلدها</button>
+          <button class="btn btn-paper btn-sm" id="btn-toggle-expand-all" data-i18n="ledger.reviewAll">بازبینی همه
+            فیلدها</button>
           <button class="btn btn-cobalt" id="btn-sync-now">
             <span class="btn-spinner hidden" id="sync-spinner"></span>
             <span class="btn-label" id="sync-label" data-i18n="ledger.syncNow">شروع همگام‌سازی</span>
@@ -66,7 +68,8 @@
           <div class="doc-meta-info">
             <span class="doc-badge font-mono" data-i18n="ledger.pdfBadge">PDF</span>
             <span class="doc-name font-latin" id="ledger-doc-name">Resume.pdf</span>
-            <span class="doc-time font-mono" id="ledger-doc-time" data-i18n="ledger.readyToSync">آماده برای همگام‌سازی</span>
+            <span class="doc-time font-mono" id="ledger-doc-time" data-i18n="ledger.readyToSync">آماده برای
+              همگام‌سازی</span>
           </div>
           <button class="btn btn-paper btn-sm" id="btn-change-pdf" data-i18n="ledger.changePdf">تغییر رزومه</button>
         </div>
@@ -116,7 +119,8 @@
             <div class="row-expanded-panel" id="skills-expanded-panel">
               <div class="skills-tag-wrap" id="skills-tag-wrap"></div>
               <div class="inline-add-row">
-                <input type="text" id="new-skill-input" class="input-inline font-latin" placeholder="مهارت فنی را وارد کنید…" data-i18n-placeholder="ledger.addSkillPlaceholder">
+                <input type="text" id="new-skill-input" class="input-inline font-latin"
+                  placeholder="مهارت فنی را وارد کنید…" data-i18n-placeholder="ledger.addSkillPlaceholder">
                 <button class="btn btn-paper btn-sm" id="btn-add-skill" data-i18n="ledger.addBtn">افزودن</button>
               </div>
             </div>
@@ -156,7 +160,8 @@
       <section id="tab-diff" class="tab-panel">
         <div class="panel-header-text">
           <h2 class="panel-title" data-i18n="diff.title">مقایسه فیلدها</h2>
-          <p class="panel-subtitle" data-i18n="diff.subtitle">نمایش تطبیق فیلدهای استخراج‌شده از رزومه با مقادیر فعلی جاب‌ویژن</p>
+          <p class="panel-subtitle" data-i18n="diff.subtitle">نمایش تطبیق فیلدهای استخراج‌شده از رزومه با مقادیر فعلی
+            جاب‌ویژن</p>
         </div>
 
         <div class="diff-ledger-card">
@@ -172,59 +177,119 @@
       </section>
 
       <!-- ==========================================================
-           TAB 3: Onboarding Wizard (5 Steps)
+           TAB 3: Onboarding Wizard (v4 5-Step Flow)
            ========================================================== -->
       <section id="tab-wizard" class="tab-panel">
-        <!-- Step 1: Connect -->
+        <!-- STEP 1: Log in & Connect JobVision -->
         <div class="wizard-step" id="wiz-step-1">
           <div class="card">
             <div class="step-num-tag font-mono">مرحله ۱ از ۵</div>
-            <h3 class="step-title" data-i18n="wizard.step1Title">اتصال به حساب جاب‌ویژن</h3>
-            <p class="step-desc" data-i18n="wizard.step1Desc">نشست فعال شما در سایت جاب‌ویژن به صورت خودکار از طریق تب مرورگر شناسایی می‌شود.</p>
+            <h3 class="step-title" data-i18n="wizard.step1Title">ورود و اتصال به جاب‌ویژن</h3>
+            <p class="step-desc" data-i18n="wizard.step1Desc">برای انتقال داده‌ها، حساب کاربری جاب‌ویژن شما شناسایی
+              می‌شود.</p>
 
-            <div class="connection-box" id="wiz-connection-box">
-              <div class="box-dot" id="wiz-conn-dot"></div>
-              <div class="box-text" id="wiz-conn-text">در حال بررسی تب جاب‌ویژن…</div>
+            <!-- State 1A: Connected Account Confirmation Card -->
+            <div class="account-confirm-box hidden" id="wiz-account-confirm-box">
+              <div class="account-profile-header">
+                <div class="account-avatar-circle" id="wiz-account-avatar">👤</div>
+                <div class="account-profile-details">
+                  <strong class="account-user-name" id="wiz-account-name">—</strong>
+                  <span class="account-user-id font-mono" id="wiz-account-identifier">—</span>
+                </div>
+              </div>
+              <div class="account-ask-text" data-i18n="wizard.step1Ask">با این حساب ادامه می‌دهید؟</div>
+              <div class="wizard-action-row">
+                <button class="btn btn-paper btn-sm" id="btn-wiz-switch-account" data-i18n="wizard.step1Switch">حساب
+                  دیگر / ورود مجدد</button>
+                <button class="btn btn-cobalt" id="btn-wiz-confirm-account" data-i18n="wizard.step1Confirm">تایید و
+                  ادامه ➔</button>
+              </div>
             </div>
 
-            <div class="wizard-action-row">
-              <button class="btn btn-paper" id="btn-wiz-step1-check" data-i18n="wizard.step1Btn">بررسی مجدد تب جاب‌ویژن</button>
-              <button class="btn btn-cobalt" id="btn-wiz-step1-next" data-i18n="wizard.step1Next">ادامه به مرحله رزومه ➔</button>
+            <!-- State 1B: Not Logged In Prompt -->
+            <div class="account-not-logged-box" id="wiz-account-not-logged-box">
+              <div class="connection-box">
+                <div class="box-dot disconnected"></div>
+                <div class="box-text" data-i18n="wizard.step1NotLogged">نشست فعالی یافت نشد. لطفاً ابتدا در سایت
+                  جاب‌ویژن وارد شوید.</div>
+              </div>
+              <div class="wizard-action-row">
+                <a href="https://jobvision.ir/my-cv" target="_blank" class="btn btn-paper"
+                  data-i18n="wizard.step1OpenLogin">ورود به جاب‌ویژن ↗</a>
+                <button class="btn btn-cobalt" id="btn-wiz-recheck-login" data-i18n="wizard.step1Recheck">بررسی مجدد تب
+                  جاب‌ویژن</button>
+              </div>
             </div>
           </div>
         </div>
 
-        <!-- Step 2: Add Resume -->
+        <!-- STEP 2: Connect Gemini API -->
         <div class="wizard-step hidden" id="wiz-step-2">
           <div class="card">
             <div class="step-num-tag font-mono">مرحله ۲ از ۵</div>
-            <h3 class="step-title" data-i18n="wizard.step2Title">افزودن فایل رزومه</h3>
-            <p class="step-desc" data-i18n="wizard.step2Desc">فایل PDF رزومه خود (فارسی یا انگلیسی) را اضافه کنید تا فیلدهای آن توسط هوش مصنوعی استخراج شوند.</p>
+            <h3 class="step-title" data-i18n="wizard.step2Title">اتصال به Gemini API</h3>
+            <p class="step-desc" data-i18n="wizard.step2Desc">برای تحلیل دقیق و هوشمند ساختار رزومه، کلید رایگان Google
+              Gemini را وارد کنید.</p>
 
-            <div class="upload-dropzone" id="wiz-dropzone">
-              <svg viewBox="0 0 40 40" width="36" height="36" fill="none" stroke="currentColor" stroke-width="1.5">
-                <path d="M12 6h11l7 7v21H12V6z"/>
-                <polyline points="23 6 23 13 30 13"/>
-                <line x1="16" y1="18" x2="24" y2="18"/>
-                <line x1="16" y1="23" x2="24" y2="23"/>
-              </svg>
-              <p class="dropzone-text" data-i18n="wizard.step2Drop">فایل PDF رزومه را اینجا رها کنید یا کلیک نمایید</p>
-              <button class="btn btn-paper" id="btn-wiz-browse" data-i18n="wizard.step2Browse">انتخاب فایل PDF</button>
+            <div class="form-group">
+              <label data-i18n="wizard.step2KeyLabel">کلید API (Gemini API Key)</label>
+              <div class="password-input-wrap">
+                <input type="password" id="wiz-gemini-key-input" class="input-field font-mono" placeholder="AIzaSy..."
+                  data-i18n-placeholder="wizard.step2KeyPlaceholder">
+                <button class="btn-reveal-toggle" id="btn-toggle-key-mask" title="نمایش/پنهان‌سازی کلید">👁️</button>
+              </div>
+              <div class="key-help-links">
+                <a href="https://aistudio.google.com/app/apikey" target="_blank" class="link-inline"
+                  data-i18n="wizard.step2GetKey">دریافت کلید از Google AI Studio ↗</a>
+              </div>
+              <div class="key-validation-status hidden" id="wiz-gemini-status"></div>
+              <p class="field-hint" data-i18n="wizard.step2Trust">کلید شما صرفاً در مرورگر شما (chrome.storage.local)
+                ذخیره شده و مستقیماً برای فراخوانی Gemini استفاده می‌شود.</p>
             </div>
 
             <div class="wizard-action-row">
               <button class="btn btn-paper" id="btn-wiz-step2-back">بازگشت</button>
-              <button class="btn btn-cobalt hidden" id="btn-wiz-step2-next" data-i18n="wizard.step2Next">بازبینی فیلدهای استخراج‌شده ➔</button>
+              <button class="btn btn-cobalt" id="btn-wiz-step2-test-next" data-i18n="wizard.step2TestAndNext">تست و
+                ادامه ➔</button>
             </div>
           </div>
         </div>
 
-        <!-- Step 3: Review & Edit -->
+        <!-- STEP 3: Upload Resume -->
         <div class="wizard-step hidden" id="wiz-step-3">
           <div class="card">
             <div class="step-num-tag font-mono">مرحله ۳ از ۵</div>
-            <h3 class="step-title" data-i18n="wizard.step3Title">بازبینی و ویرایش فیلدها</h3>
-            <p class="step-desc" data-i18n="wizard.step3Desc">تمامی سوابق و فیلدها را پیش از اعمال بررسی کنید. در صورت نیاز می‌توانید آنها را ویرایش کنید.</p>
+            <h3 class="step-title" data-i18n="wizard.step3Title">آپلود فایل رزومه</h3>
+            <p class="step-desc" data-i18n="wizard.step3Desc">فایل PDF رزومه خود را اضافه کنید تا فیلدهای آن استخراج
+              شوند.</p>
+
+            <div class="upload-dropzone" id="wiz-dropzone">
+              <svg viewBox="0 0 40 40" width="36" height="36" fill="none" stroke="currentColor" stroke-width="1.5">
+                <path d="M12 6h11l7 7v21H12V6z" />
+                <polyline points="23 6 23 13 30 13" />
+                <line x1="16" y1="18" x2="24" y2="18" />
+                <line x1="16" y1="23" x2="24" y2="23" />
+              </svg>
+              <p class="dropzone-text" id="wiz-dropzone-text" data-i18n="wizard.step3Drop">فایل PDF رزومه را اینجا رها
+                کنید یا کلیک نمایید</p>
+              <button class="btn btn-paper" id="btn-wiz-browse" data-i18n="wizard.step3Browse">انتخاب فایل PDF</button>
+            </div>
+
+            <div class="upload-error-box hidden" id="wiz-upload-error"></div>
+
+            <div class="wizard-action-row">
+              <button class="btn btn-paper" id="btn-wiz-step3-back">بازگشت</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- STEP 4: Final Review & Confirmation (Expanded by Default) -->
+        <div class="wizard-step hidden" id="wiz-step-4">
+          <div class="card">
+            <div class="step-num-tag font-mono">مرحله ۴ از ۵</div>
+            <h3 class="step-title" data-i18n="wizard.step4Title">تایید نهایی و بازبینی اطلاعات استخراج‌شده</h3>
+            <p class="step-desc" data-i18n="wizard.step4Desc">اطلاعات زیر استخراج شده است. هر فیلد قابل ویرایش است. با
+              زدن تایید و همگام‌سازی، تغییرات در جاب‌ویژن ثبت می‌شوند.</p>
 
             <!-- Group A: Basics -->
             <div class="review-group">
@@ -249,58 +314,54 @@
             <div class="review-group">
               <div class="review-group-title">مهارت‌های فنی</div>
               <div class="skills-tag-wrap" id="wiz-rev-skills-wrap"></div>
+              <div class="inline-add-row">
+                <input type="text" id="wiz-add-skill-input" class="input-inline font-latin"
+                  placeholder="مهارت فنی جدید…">
+                <button class="btn btn-paper btn-sm" id="btn-wiz-add-skill">افزودن</button>
+              </div>
             </div>
 
-            <!-- Group C: Experience -->
+            <!-- Group C: Experience (Expanded by Default) -->
             <div class="review-group">
               <div class="review-group-title">سوابق شغلی (<span id="wiz-rev-exp-count">0</span>)</div>
               <div class="itemized-list" id="wiz-rev-exp-list"></div>
             </div>
 
-            <!-- Group D: Education -->
+            <!-- Group D: Education (Expanded by Default) -->
             <div class="review-group">
               <div class="review-group-title">سوابق تحصیلی (<span id="wiz-rev-edu-count">0</span>)</div>
               <div class="itemized-list" id="wiz-rev-edu-list"></div>
             </div>
 
             <div class="wizard-action-row">
-              <button class="btn btn-paper" id="btn-wiz-step3-back">بازگشت</button>
-              <button class="btn btn-cobalt" id="btn-wiz-step3-next" data-i18n="wizard.step3Next">ادامه به تایید نهایی ➔</button>
+              <button class="btn btn-paper" id="btn-wiz-step4-back" data-i18n="wizard.step4Back">بازگشت به
+                آپلود</button>
+              <button class="btn btn-cobalt" id="btn-wiz-step4-apply" data-i18n="wizard.step4ConfirmSync">تایید و
+                همگام‌سازی</button>
             </div>
           </div>
         </div>
 
-        <!-- Step 4: Confirm -->
-        <div class="wizard-step hidden" id="wiz-step-4">
-          <div class="card">
-            <div class="step-num-tag font-mono">مرحله ۴ از ۵</div>
-            <h3 class="step-title" data-i18n="wizard.step4Title">تایید نهایی و همگام‌سازی</h3>
-            <p class="step-desc" data-i18n="wizard.step4Desc">خلاصه فیلدهای تاییدشده در زیر نمایش داده شده است. با زدن دکمه زیر، اطلاعات در جاب‌ویژن ذخیره می‌شود.</p>
-
-            <div class="summary-box">
-              <div class="summary-item"><span>نام و عنوان شغلی:</span> <strong id="wiz-conf-name-title" class="font-latin">—</strong></div>
-              <div class="summary-item"><span>درباره من:</span> <strong>تایید شد ✓</strong></div>
-              <div class="summary-item"><span>مهارت‌های فنی:</span> <strong id="wiz-conf-skills-count">۰ مهارت</strong></div>
-              <div class="summary-item"><span>سوابق شغلی:</span> <strong id="wiz-conf-exp-count">۰ سابقه</strong></div>
-              <div class="summary-item"><span>سوابق تحصیلی:</span> <strong id="wiz-conf-edu-count">۰ مقطع</strong></div>
-            </div>
-
-            <div class="wizard-action-row">
-              <button class="btn btn-paper" id="btn-wiz-step4-back">بازگشت و ویرایش</button>
-              <button class="btn btn-cobalt" id="btn-wiz-step4-apply" data-i18n="wizard.step4Apply">اعمال فیلدها در جاب‌ویژن</button>
-            </div>
-          </div>
-        </div>
-
-        <!-- Step 5: Done -->
+        <!-- STEP 5: Finish & Star on GitHub -->
         <div class="wizard-step hidden" id="wiz-step-5">
           <div class="card text-center">
             <div class="stamp-icon">✓</div>
-            <h3 class="step-title" data-i18n="wizard.step5Title">همگام‌سازی با موفقیت انجام شد</h3>
-            <p class="step-desc" data-i18n="wizard.step5Desc">تمامی فیلدهای تاییدشده در پروفایل جاب‌ویژن شما ثبت گردید.</p>
+            <h3 class="step-title" data-i18n="wizard.step5Title">پایان همگام‌سازی</h3>
+            <p class="step-desc font-bold" id="wiz-step5-summary">همه فیلدها با موفقیت همگام‌سازی شدند.</p>
+
+            <!-- Soft, dismissible ask to star on GitHub -->
+            <div class="github-soft-ask-box">
+              <p class="ask-text" data-i18n="wizard.step5StarAsk">اگر این ابزار کار شما را تسهیل کرده، با ثبت یک ستاره
+                در گیت‌هاب از پروژه حمایت کنید:</p>
+              <a href="https://github.com/ssshojaei/jobvision-cv-sync" target="_blank" class="btn btn-paper btn-sm"
+                data-i18n="wizard.step5StarBtn">
+                ⭐ ثبت استار در گیت‌هاب
+              </a>
+            </div>
 
             <div class="wizard-action-row justify-center">
-              <button class="btn btn-cobalt" id="btn-wiz-step5-done" data-i18n="wizard.step5ToLedger">ورود به دفتر فیلدها ➔</button>
+              <button class="btn btn-cobalt" id="btn-wiz-step5-done" data-i18n="wizard.step5StartApp">شروع استفاده از
+                افزونه ➔</button>
             </div>
           </div>
         </div>
@@ -318,11 +379,13 @@
         <div class="card">
           <div class="form-group">
             <label data-i18n="account.tokenLabel">توکن دسترسی (Bearer Token)</label>
-            <textarea id="app-token-input" class="textarea-field font-mono" rows="3" placeholder="Bearer eyJhbGci..."></textarea>
+            <textarea id="app-token-input" class="textarea-field font-mono" rows="3"
+              placeholder="Bearer eyJhbGci..."></textarea>
             <p class="field-hint">توکن به صورت خودکار از تب فعال جاب‌ویژن شناسایی و ثبت می‌گردد.</p>
           </div>
           <div class="action-btn-group">
-            <button class="btn btn-paper" id="btn-autodetect-token" data-i18n="account.autoDetectBtn">تشخیص خودکار از تب جاب‌ویژن</button>
+            <button class="btn btn-paper" id="btn-autodetect-token" data-i18n="account.autoDetectBtn">تشخیص خودکار از تب
+              جاب‌ویژن</button>
             <button class="btn btn-cobalt" id="btn-save-token" data-i18n="account.saveBtn">ذخیره اتصال</button>
           </div>
         </div>
@@ -341,7 +404,8 @@
           <div class="form-group">
             <label data-i18n="ai.keyLabel">کلید دسترسی Gemini API</label>
             <input type="password" id="app-gemini-key" class="input-field font-mono" placeholder="AIzaSy...">
-            <p class="field-hint">کلید رایگان را از <a href="https://aistudio.google.com/app/apikey" target="_blank" class="link-inline">Google AI Studio</a> دریافت کنید.</p>
+            <p class="field-hint">کلید رایگان را از <a href="https://aistudio.google.com/app/apikey" target="_blank"
+                class="link-inline">Google AI Studio</a> دریافت کنید.</p>
           </div>
 
           <div class="form-group">
@@ -370,7 +434,8 @@
         </div>
 
         <div class="card">
-          <p class="about-text" data-i18n="about.desc">ابزاری سبک، سریع و ایمن برای استخراج رزومه‌های فارسی و انگلیسی و همگام‌سازی فیلد به فیلد با پروفایل جاب‌ویژن.</p>
+          <p class="about-text" data-i18n="about.desc">ابزاری سبک، سریع و ایمن برای استخراج رزومه‌های فارسی و انگلیسی و
+            همگام‌سازی فیلد به فیلد با پروفایل جاب‌ویژن.</p>
           <div class="about-badges">
             <span>مجوز: <strong>MIT</strong></span>
             <span>معماری: <strong>Chrome Manifest V3</strong></span>
@@ -384,7 +449,8 @@
       <a href="https://jobvision.ir/my-cv" target="_blank" class="footer-link" data-i18n="app.openProfile">
         مشاهده پروفایل جاب‌ویژن ↗
       </a>
-      <a href="https://github.com/ssshojaei/jobvision-cv-sync" target="_blank" class="footer-star-link" data-i18n="app.githubStar">
+      <a href="https://github.com/ssshojaei/jobvision-cv-sync" target="_blank" class="footer-star-link"
+        data-i18n="app.githubStar">
         ⭐ ثبت استار در گیت‌هاب
       </a>
     </footer>
@@ -397,4 +463,5 @@
   <script src="../lib/pdf.worker.min.js"></script>
   <script src="popup.js"></script>
 </body>
+
 </html>

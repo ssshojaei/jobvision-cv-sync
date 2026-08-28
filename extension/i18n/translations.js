@@ -1,6 +1,11 @@
 /**
- * JobVision Sync Pro - i18n Translations Dictionary (Revision v3)
- * Persian by default with standard desk tool microcopy
+ * JobVision Sync Pro - i18n Translations Dictionary (Revision v4)
+ * 5 Explicit Onboarding Steps:
+ * Step 1: Log in & Connect JobVision
+ * Step 2: Connect Gemini API
+ * Step 3: Upload Resume
+ * Step 4: Final Review & Confirmation
+ * Step 5: Finish & Star on GitHub
  */
 
 const translations = {
@@ -27,29 +32,53 @@ const translations = {
       about: "درباره"
     },
     wizard: {
-      step1: "۱. اتصال",
-      step2: "۲. افزودن رزومه",
-      step3: "۳. بازبینی",
-      step4: "۴. تایید نهایی",
+      step1: "۱. ورود و اتصال",
+      step2: "۲. هوش مصنوعی",
+      step3: "۳. آپلود رزومه",
+      step4: "۴. بازبینی نهایی",
       step5: "۵. پایان",
-      step1Title: "اتصال به حساب جاب‌ویژن",
-      step1Desc: "نشست فعال شما در سایت جاب‌ویژن به صورت خودکار از طریق تب مرورگر شناسایی می‌شود.",
-      step1Btn: "بررسی مجدد تب جاب‌ویژن",
-      step1Next: "ادامه به مرحله رزومه ➔",
-      step2Title: "افزودن فایل رزومه",
-      step2Desc: "فایل PDF رزومه خود (فارسی یا انگلیسی) را اضافه کنید تا فیلدهای آن توسط هوش مصنوعی استخراج شوند.",
-      step2Drop: "فایل PDF رزومه را اینجا رها کنید یا کلیک نمایید",
-      step2Browse: "انتخاب فایل PDF",
-      step2Next: "بازبینی فیلدهای استخراج‌شده ➔",
-      step3Title: "بازبینی و ویرایش فیلدها",
-      step3Desc: "تمامی سوابق و فیلدها را پیش از اعمال بررسی کنید. در صورت نیاز می‌توانید آنها را ویرایش کنید.",
-      step3Next: "ادامه به تایید نهایی ➔",
-      step4Title: "تایید نهایی و همگام‌سازی",
-      step4Desc: "خلاصه فیلدهای تاییدشده در زیر نمایش داده شده است. با زدن دکمه زیر، اطلاعات در جاب‌ویژن ذخیره می‌شود.",
-      step4Apply: "اعمال فیلدها در جاب‌ویژن",
-      step5Title: "همگام‌سازی با موفقیت انجام شد",
-      step5Desc: "تمامی فیلدهای تاییدشده در پروفایل جاب‌ویژن شما ثبت گردید.",
-      step5ToLedger: "ورود به دفتر فیلدها ➔"
+
+      // Step 1: JobVision Account
+      step1Title: "ورود و اتصال به جاب‌ویژن",
+      step1Desc: "برای انتقال داده‌ها، حساب کاربری جاب‌ویژن شما شناسایی می‌شود.",
+      step1Ask: "با این حساب ادامه می‌دهید؟",
+      step1Confirm: "تایید و ادامه ➔",
+      step1Switch: "حساب دیگر / ورود مجدد",
+      step1NotLogged: "نشست فعالی یافت نشد. لطفاً ابتدا در سایت جاب‌ویژن وارد شوید.",
+      step1OpenLogin: "ورود به جاب‌ویژن ↗",
+      step1Recheck: "بررسی مجدد تب جاب‌ویژن",
+
+      // Step 2: Gemini API Key
+      step2Title: "اتصال به Gemini API",
+      step2Desc: "برای تحلیل دقیق و هوشمند ساختار رزومه، کلید رایگان Google Gemini را وارد کنید.",
+      step2KeyLabel: "کلید API (Gemini API Key)",
+      step2KeyPlaceholder: "AIzaSy...",
+      step2GetKey: "دریافت کلید از Google AI Studio ↗",
+      step2Trust: "کلید شما صرفاً در مرورگر شما (chrome.storage.local) ذخیره شده و مستقیماً برای فراخوانی Gemini استفاده می‌شود.",
+      step2TestAndNext: "تست و ادامه ➔",
+      step2KeyInvalid: "کلید نامعتبر است یا ارتباط برقرار نشد.",
+      step2KeyValid: "کلید معتبر است ✓",
+
+      // Step 3: Upload Resume
+      step3Title: "آپلود فایل رزومه",
+      step3Desc: "فایل PDF رزومه خود را اضافه کنید تا فیلدهای آن استخراج شوند.",
+      step3Drop: "فایل PDF رزومه را اینجا رها کنید یا کلیک نمایید",
+      step3Browse: "انتخاب فایل PDF",
+      step3NonPdfError: "این فایل خوانده نشد — رزومه را به‌صورت PDF متنی از Word یا رزومه‌ساز خودتان خروجی بگیرید.",
+      step3Reading: "در حال خواندن و تحلیل رزومه…",
+
+      // Step 4: Final Review & Confirmation
+      step4Title: "تایید نهایی و بازبینی اطلاعات استخراج‌شده",
+      step4Desc: "اطلاعات زیر استخراج شده است. هر فیلد قابل ویرایش است. با زدن تایید و همگام‌سازی، تغییرات در جاب‌ویژن ثبت می‌شوند.",
+      step4ConfirmSync: "تایید و همگام‌سازی",
+      step4Back: "بازگشت به آپلود",
+
+      // Step 5: Finish
+      step5Title: "پایان همگام‌سازی",
+      step5Summary: "{skills} مهارت و {exps} سابقه شغلی با موفقیت همگام‌سازی شد.",
+      step5StarAsk: "اگر این ابزار کار شما را تسهیل کرده، با ثبت یک ستاره در گیت‌هاب از پروژه حمایت کنید:",
+      step5StartApp: "شروع استفاده از افزونه ➔",
+      step5StarBtn: "⭐ ثبت استار در گیت‌هاب"
     },
     ledger: {
       tagName: "نام",
@@ -124,28 +153,47 @@ const translations = {
     },
     wizard: {
       step1: "1. Connect",
-      step2: "2. Add Resume",
-      step3: "3. Review",
-      step4: "4. Confirm",
-      step5: "5. Done",
-      step1Title: "Connect to JobVision",
-      step1Desc: "Your active session is detected automatically from your open JobVision tabs.",
-      step1Btn: "Re-check tab",
-      step1Next: "Continue to resume ➔",
-      step2Title: "Add Resume Document",
-      step2Desc: "Upload your resume PDF to extract fields with local parsing and AI.",
-      step2Drop: "Drop your PDF resume here or click to browse",
-      step2Browse: "Select PDF",
-      step2Next: "Review extracted fields ➔",
-      step3Title: "Review & Verify Fields",
-      step3Desc: "Inspect every single item before it touches your profile. Edit inline if needed.",
-      step3Next: "Proceed to Confirmation ➔",
-      step4Title: "Confirm Synchronization",
-      step4Desc: "Review the summary below. Clicking apply will update your live profile.",
-      step4Apply: "Apply fields to JobVision",
+      step2: "2. AI Engine",
+      step3: "3. Upload",
+      step4: "4. Review",
+      step5: "5. Finish",
+
+      step1Title: "Log in & Connect to JobVision",
+      step1Desc: "Confirm the active candidate account before continuing.",
+      step1Ask: "Continue with this account?",
+      step1Confirm: "Confirm & Continue ➔",
+      step1Switch: "Use a different account",
+      step1NotLogged: "No active session detected. Please log in on jobvision.ir.",
+      step1OpenLogin: "Open JobVision Login ↗",
+      step1Recheck: "Re-check tab",
+
+      step2Title: "Connect Gemini API",
+      step2Desc: "Enter your free Google Gemini API key for structured resume comprehension.",
+      step2KeyLabel: "Gemini API Key",
+      step2KeyPlaceholder: "AIzaSy...",
+      step2GetKey: "Get key from Google AI Studio ↗",
+      step2Trust: "Your key is stored locally on your device (chrome.storage.local) and used only for direct Gemini calls.",
+      step2TestAndNext: "Validate & Continue ➔",
+      step2KeyInvalid: "Invalid API key or network error.",
+      step2KeyValid: "API Key Valid ✓",
+
+      step3Title: "Upload Resume PDF",
+      step3Desc: "Add your resume PDF to extract structured fields.",
+      step3Drop: "Drop your PDF resume here or click to browse",
+      step3Browse: "Select PDF",
+      step3NonPdfError: "Couldn't read this PDF — try exporting a text-based PDF from Word or your resume builder.",
+      step3Reading: "Reading and analyzing resume…",
+
+      step4Title: "Final Review & Confirmation",
+      step4Desc: "Review every extracted item before applying. All items can be edited inline.",
+      step4ConfirmSync: "Confirm & Sync",
+      step4Back: "Back to upload",
+
       step5Title: "Synchronization Complete",
-      step5Desc: "All verified fields have been recorded to your JobVision profile.",
-      step5ToLedger: "Go to Field Ledger ➔"
+      step5Summary: "{skills} skills and {exps} roles synchronized successfully.",
+      step5StarAsk: "If this tool helped you, please consider giving it a star on GitHub:",
+      step5StartApp: "Start using extension ➔",
+      step5StarBtn: "⭐ Star on GitHub"
     },
     ledger: {
       tagName: "NAME",

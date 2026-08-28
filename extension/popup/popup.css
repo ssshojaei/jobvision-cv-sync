@@ -434,34 +434,86 @@ body {
 }
 
 .item-sub-card {
-  padding: var(--space-2) var(--space-3);
+  padding: 10px 12px;
   background-color: var(--color-surface);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-card);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  text-align: right;
 }
 
 .item-sub-header {
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   justify-content: space-between;
-  margin-bottom: 2px;
+  gap: 8px;
+}
+
+.exp-card-titles {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  flex-wrap: wrap;
 }
 
 .item-sub-title {
-  font-size: 12px;
+  font-size: 12.5px;
   font-weight: 700;
   color: var(--color-ink);
+}
+
+.exp-company-sub {
+  font-size: 11.5px;
+  color: var(--color-cobalt);
+  font-weight: 600;
+}
+
+.item-sub-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
 }
 
 .item-sub-meta {
   font-size: 10.5px;
   color: var(--color-text-muted);
+  background-color: var(--color-paper);
+  border: 1px solid var(--color-border);
+  padding: 1px 6px;
+  border-radius: var(--radius-tag);
+}
+
+.btn-card-del {
+  background: none;
+  border: none;
+  color: var(--color-text-muted);
+  cursor: pointer;
+  font-size: 12px;
+  padding: 2px 4px;
+  border-radius: var(--radius-tag);
+  transition: color 0.15s ease;
+}
+
+.btn-card-del:hover {
+  color: var(--color-rose);
+  background-color: rgba(217, 138, 147, 0.1);
 }
 
 .item-sub-desc {
   font-size: 11.5px;
   color: var(--color-text-muted);
-  line-height: 1.4;
+  line-height: 1.55;
+  text-align: left;
+  direction: ltr;
+  background-color: var(--color-paper);
+  padding: 8px 10px;
+  border-radius: var(--radius-card);
+  border: 1px solid rgba(228, 228, 222, 0.6);
+  white-space: pre-wrap;
+  word-break: break-word;
 }
 
 /* ==========================================================
@@ -836,6 +888,129 @@ body {
   color: var(--color-marigold);
 }
 
+/* ==========================================================
+   8. Wizard v4 Components (Account Card, Masked Input, Soft Ask)
+   ========================================================== */
+.account-confirm-box {
+  background-color: var(--color-paper);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-card);
+  padding: var(--space-3);
+  margin-bottom: var(--space-4);
+}
+
+.account-profile-header {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  margin-bottom: var(--space-3);
+}
+
+.account-avatar-circle {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background-color: rgba(59, 76, 224, 0.08);
+  border: 1.5px solid var(--color-cobalt);
+  color: var(--color-cobalt);
+  font-size: 20px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.account-profile-details {
+  display: flex;
+  flex-direction: column;
+}
+
+.account-user-name {
+  font-size: 13.5px;
+  color: var(--color-ink);
+  font-weight: 700;
+}
+
+.account-user-id {
+  font-size: 11px;
+  color: var(--color-text-muted);
+}
+
+.account-ask-text {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--color-ink);
+  padding: var(--space-2) 0;
+  border-top: 1px dashed var(--color-border);
+  margin-bottom: var(--space-2);
+}
+
+.password-input-wrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.password-input-wrap .input-field {
+  padding-left: 36px;
+}
+
+.btn-reveal-toggle {
+  position: absolute;
+  left: 6px;
+  background: none;
+  border: none;
+  cursor: pointer;
+  font-size: 14px;
+  padding: 4px;
+  color: var(--color-text-muted);
+}
+
+.key-help-links {
+  margin-top: 4px;
+}
+
+.key-validation-status {
+  font-size: 11.5px;
+  padding: 4px 8px;
+  border-radius: var(--radius-tag);
+  margin-top: 6px;
+}
+
+.key-validation-status.valid {
+  background-color: rgba(110, 158, 124, 0.1);
+  color: var(--color-sage);
+  border: 1px solid rgba(110, 158, 124, 0.3);
+}
+
+.key-validation-status.invalid {
+  background-color: rgba(217, 138, 147, 0.1);
+  color: var(--color-rose);
+  border: 1px solid rgba(217, 138, 147, 0.3);
+}
+
+.upload-error-box {
+  background-color: rgba(217, 138, 147, 0.1);
+  border: 1px solid rgba(217, 138, 147, 0.3);
+  color: var(--color-rose);
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-card);
+  font-size: 11.5px;
+  margin-bottom: var(--space-3);
+}
+
+.github-soft-ask-box {
+  background-color: var(--color-paper);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-card);
+  padding: var(--space-3);
+  margin: var(--space-4) 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-2);
+}
+
 .file-input-hidden {
   display: none;
 }
@@ -851,3 +1026,4 @@ body {
 .justify-center {
   justify-content: center;
 }
+

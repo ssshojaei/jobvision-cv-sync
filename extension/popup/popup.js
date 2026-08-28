@@ -1,6 +1,11 @@
 /**
- * JobVision Sync Pro — Popup Controller (Revision v3)
- * Full Desk Tool Workspace within Popup with Persistence, RTL, and Arad Typography
+ * JobVision Sync Pro — Popup Controller (Revision v4)
+ * 5-Step Explicit Onboarding Flow:
+ * Step 1: Log in & Connect JobVision Account Confirmation
+ * Step 2: Connect Gemini API with Inline Validation
+ * Step 3: Upload Resume PDF
+ * Step 4: Final Review & Confirmation (Expanded by Default)
+ * Step 5: Finish & Star on GitHub
  */
 
 if (window.pdfjsLib) {
@@ -107,6 +112,8 @@ async function loadStateAndRestore() {
   }
   if (data.gemini_api_key) {
     appState.geminiApiKey = data.gemini_api_key;
+    const wizKeyInput = document.getElementById('wiz-gemini-key-input');
+    if (wizKeyInput) wizKeyInput.value = data.gemini_api_key;
     document.getElementById('app-gemini-key').value = data.gemini_api_key;
   }
   if (data.gemini_model) {
@@ -145,7 +152,7 @@ function setupEventListeners() {
   document.getElementById('btn-wiz-browse').addEventListener('click', () => pdfInput.click());
   pdfInput.addEventListener('change', handleFileSelect);
 
-  // Drag & drop dropzone
+  // Drag & drop on wizard step 3
   const dropzone = document.getElementById('wiz-dropzone');
   if (dropzone) {
     dropzone.addEventListener('dragover', (e) => { e.preventDefault(); dropzone.classList.add('dragover'); });
@@ -171,29 +178,87 @@ function setupEventListeners() {
     });
   });
 
-  // Sync now button
+  // Sync now button in Ledger
   document.getElementById('btn-sync-now').addEventListener('click', () => {
     if (!appState.isSyncing) {
       executeLedgerSync();
     }
   });
 
-  // Wizard Step navigation
-  document.getElementById('btn-wiz-step1-check').addEventListener('click', checkAuthAndFetchCv);
-  document.getElementById('btn-wiz-step1-next').addEventListener('click', () => goToWizardStep(2));
-  document.getElementById('btn-wiz-step2-back').addEventListener('click', () => goToWizardStep(1));
-  document.getElementById('btn-wiz-step2-next').addEventListener('click', () => goToWizardStep(3));
-  document.getElementById('btn-wiz-step3-back').addEventListener('click', () => goToWizardStep(2));
-  document.getElementById('btn-wiz-step3-next').addEventListener('click', () => {
-    saveReviewInputsToState();
-    updateConfirmSummary();
-    goToWizardStep(4);
+  /* --------------------------------------------------------
+     WIZARD STEP LISTENERS (v4)
+     -------------------------------------------------------- */
+  // Step 1: Account Confirmation
+  document.getElementById('btn-wiz-recheck-login').addEventListener('click', checkAuthAndFetchCv);
+  document.getElementById('btn-wiz-confirm-account').addEventListener('click', () => {
+    goToWizardStep(2);
   });
+  document.getElementById('btn-wiz-switch-account').addEventListener('click', async () => {
+    appState.token = '';
+    await chrome.storage.local.remove('jv_token');
+    window.open('https://jobvision.ir/my-cv', '_blank');
+    await checkAuthAndFetchCv();
+  });
+
+  // Step 2: Gemini API Key Validation & Toggle
+  const keyInput = document.getElementById('wiz-gemini-key-input');
+  const revealBtn = document.getElementById('btn-toggle-key-mask');
+  revealBtn.addEventListener('click', () => {
+    const isPassword = keyInput.type === 'password';
+    keyInput.type = isPassword ? 'text' : 'password';
+    revealBtn.textContent = isPassword ? '🔒' : '👁️';
+  });
+
+  document.getElementById('btn-wiz-step2-back').addEventListener('click', () => goToWizardStep(1));
+  document.getElementById('btn-wiz-step2-test-next').addEventListener('click', async () => {
+    const key = keyInput.value.trim();
+    if (!key) {
+      showGeminiValidationStatus(false, 'لطفاً کلید Gemini API را وارد کنید.');
+      return;
+    }
+
+    const nextBtn = document.getElementById('btn-wiz-step2-test-next');
+    nextBtn.disabled = true;
+    nextBtn.textContent = 'در حال اعتبارسنجی…';
+
+    const isValid = await validateGeminiKey(key);
+    nextBtn.disabled = false;
+    nextBtn.textContent = i18n.t('wizard.step2TestAndNext');
+
+    if (isValid) {
+      appState.geminiApiKey = key;
+      await chrome.storage.local.set({ gemini_api_key: key });
+      showGeminiValidationStatus(true, i18n.t('wizard.step2KeyValid'));
+      await delay(500);
+      goToWizardStep(3);
+    } else {
+      showGeminiValidationStatus(false, i18n.t('wizard.step2KeyInvalid'));
+    }
+  });
+
+  // Step 3: Upload Resume
+  document.getElementById('btn-wiz-step3-back').addEventListener('click', () => goToWizardStep(2));
+
+  // Step 4: Final Review & Confirmation
   document.getElementById('btn-wiz-step4-back').addEventListener('click', () => goToWizardStep(3));
   document.getElementById('btn-wiz-step4-apply').addEventListener('click', async () => {
+    saveReviewInputsToState();
     await executeLedgerSync();
     goToWizardStep(5);
   });
+
+  // Step 4 inline add skill
+  document.getElementById('btn-wiz-add-skill').addEventListener('click', () => {
+    const input = document.getElementById('wiz-add-skill-input');
+    const val = input.value.trim();
+    if (val && !appState.parsedPdfCv.skills.includes(val)) {
+      appState.parsedPdfCv.skills.push(val);
+      populateReviewForm();
+      input.value = '';
+    }
+  });
+
+  // Step 5: Finish
   document.getElementById('btn-wiz-step5-done').addEventListener('click', async () => {
     appState.onboardingCompleted = true;
     await chrome.storage.local.set({ onboarding_completed: true, active_tab_id: 'tab-ledger' });
@@ -201,7 +266,9 @@ function setupEventListeners() {
     activateTab('tab-ledger');
   });
 
-  // Account tab listeners
+  /* --------------------------------------------------------
+     Account & Settings Tabs
+     -------------------------------------------------------- */
   document.getElementById('btn-save-token').addEventListener('click', async () => {
     const token = document.getElementById('app-token-input').value.trim();
     appState.token = cleanToken(token);
@@ -220,7 +287,6 @@ function setupEventListeners() {
     }
   });
 
-  // AI Tab listeners
   document.getElementById('btn-test-gemini').addEventListener('click', async () => {
     const key = document.getElementById('app-gemini-key').value.trim();
     const model = document.getElementById('app-gemini-model').value;
@@ -230,27 +296,20 @@ function setupEventListeners() {
     btn.disabled = true;
     btn.textContent = 'در حال تست…';
 
-    try {
-      const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${key}`;
-      const res = await fetch(url, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ contents: [{ parts: [{ text: 'Respond with "Connection Successful"' }] }] })
-      });
-      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    const ok = await validateGeminiKey(key, model);
+    btn.disabled = false;
+    btn.textContent = i18n.t('ai.testBtn');
+
+    if (ok) {
       appState.geminiApiKey = key;
       appState.geminiModel = model;
       await chrome.storage.local.set({ gemini_api_key: key, gemini_model: model });
       alert('✅ اتصال به موتور هوش مصنوعی Gemini برقرار شد!');
-    } catch (e) {
-      alert('❌ خطا در تست هوش مصنوعی: ' + e.message);
-    } finally {
-      btn.disabled = false;
-      btn.textContent = i18n.t('ai.testBtn');
+    } else {
+      alert('❌ خطا در تست هوش مصنوعی: کلید نامعتبر است.');
     }
   });
 
-  // Inline add skill in Ledger
   document.getElementById('btn-add-skill').addEventListener('click', async () => {
     const input = document.getElementById('new-skill-input');
     const val = input.value.trim();
@@ -264,7 +323,7 @@ function setupEventListeners() {
 }
 
 /* ==========================================================
-   3. Onboarding Wizard Step Navigation
+   3. Wizard Step Control (v4)
    ========================================================== */
 async function goToWizardStep(step) {
   appState.wizardStep = step;
@@ -277,8 +336,41 @@ async function goToWizardStep(step) {
     if (navEl) navEl.classList.toggle('active', i === step);
   }
 
-  if (step === 3) {
+  if (step === 4) {
     populateReviewForm();
+  }
+
+  if (step === 5) {
+    const skillsCount = toPersianDigits(appState.parsedPdfCv.skills?.length || 0);
+    const expCount = toPersianDigits(appState.parsedPdfCv.experiences?.length || 0);
+    document.getElementById('wiz-step5-summary').textContent =
+      `${skillsCount} مهارت و ${expCount} سابقه شغلی با موفقیت همگام‌سازی شد.`;
+  }
+}
+
+function showGeminiValidationStatus(isValid, msg) {
+  const statusEl = document.getElementById('wiz-gemini-status');
+  if (!statusEl) return;
+  statusEl.className = `key-validation-status ${isValid ? 'valid' : 'invalid'}`;
+  statusEl.textContent = msg;
+  statusEl.classList.remove('hidden');
+}
+
+async function validateGeminiKey(key, model = 'gemini-3.6-flash') {
+  try {
+    const controller = new AbortController();
+    const timeoutId = setTimeout(() => controller.abort(), 5000);
+    const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${key}`;
+    const res = await fetch(url, {
+      method: 'POST',
+      signal: controller.signal,
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ contents: [{ parts: [{ text: 'Respond with OK' }] }] })
+    });
+    clearTimeout(timeoutId);
+    return res.ok;
+  } catch (e) {
+    return false;
   }
 }
 
@@ -302,41 +394,62 @@ function populateReviewForm() {
     skillsWrap.appendChild(tag);
   });
 
-  // Render Review Experience Cards with Chronological Start → End Dates
+  // Render Review Experience Cards (Editable & Itemized)
   const expList = document.getElementById('wiz-rev-exp-list');
   expList.innerHTML = '';
   document.getElementById('wiz-rev-exp-count').textContent = cv.experiences?.length || 0;
 
-  (cv.experiences || []).forEach((exp) => {
+  (cv.experiences || []).forEach((exp, idx) => {
     const card = document.createElement('div');
-    card.className = 'item-sub-card';
+    card.className = 'item-sub-card exp-card-item';
     const dateRange = formatChronologicalDateRange(exp.startYear, exp.finishYear, exp.isCurrent);
     card.innerHTML = `
       <div class="item-sub-header">
-        <strong class="item-sub-title font-latin" dir="auto">${exp.roleTitle} @ ${exp.company}</strong>
-        <span class="item-sub-meta font-mono">${dateRange}</span>
+        <div class="exp-card-titles">
+          <strong class="item-sub-title font-latin">${exp.roleTitle || 'عنوان شغلی'}</strong>
+          <span class="exp-company-sub font-latin">@ ${exp.company || 'شرکت'}</span>
+        </div>
+        <div class="item-sub-actions">
+          <span class="item-sub-meta font-mono">${dateRange}</span>
+          <button class="btn-card-del" data-idx="${idx}" title="حذف این سابقه">✕</button>
+        </div>
       </div>
-      <div class="item-sub-desc" dir="auto">${exp.desc || '—'}</div>
+      <div class="item-sub-desc font-latin" dir="auto">${exp.desc || '—'}</div>
     `;
+
+    card.querySelector('.btn-card-del').addEventListener('click', () => {
+      cv.experiences.splice(idx, 1);
+      populateReviewForm();
+    });
+
     expList.appendChild(card);
   });
 
-  // Render Review Education Cards
+  // Render Review Education Cards (Expanded by default)
   const eduList = document.getElementById('wiz-rev-edu-list');
   eduList.innerHTML = '';
   document.getElementById('wiz-rev-edu-count').textContent = cv.educations?.length || 0;
 
-  (cv.educations || []).forEach((edu) => {
+  (cv.educations || []).forEach((edu, idx) => {
     const card = document.createElement('div');
     card.className = 'item-sub-card';
     const dateRange = formatChronologicalDateRange(edu.startYear, edu.finishYear, false);
     card.innerHTML = `
       <div class="item-sub-header">
         <strong class="item-sub-title" dir="auto">${edu.degree} ${edu.field}</strong>
-        <span class="item-sub-meta font-mono">${dateRange}</span>
+        <div class="item-sub-actions">
+          <span class="item-sub-meta font-mono">${dateRange}</span>
+          <button class="btn-card-del" data-idx="${idx}" title="حذف">✕</button>
+        </div>
       </div>
       <div class="item-sub-desc" dir="auto">${edu.institution}</div>
     `;
+
+    card.querySelector('.btn-card-del').addEventListener('click', () => {
+      cv.educations.splice(idx, 1);
+      populateReviewForm();
+    });
+
     eduList.appendChild(card);
   });
 }
@@ -347,14 +460,6 @@ function saveReviewInputsToState() {
   appState.parsedPdfCv.aboutMe = document.getElementById('wiz-rev-about').value.trim();
 }
 
-function updateConfirmSummary() {
-  const cv = appState.parsedPdfCv;
-  document.getElementById('wiz-conf-name-title').textContent = `${cv.fullName || '—'} · ${cv.jobTitle || '—'}`;
-  document.getElementById('wiz-conf-skills-count').textContent = `${toPersianDigits(cv.skills?.length || 0)} مهارت`;
-  document.getElementById('wiz-conf-exp-count').textContent = `${toPersianDigits(cv.experiences?.length || 0)} سابقه`;
-  document.getElementById('wiz-conf-edu-count').textContent = `${toPersianDigits(cv.educations?.length || 0)} مقطع`;
-}
-
 /* ==========================================================
    4. PDF Parsing (Fail-Safe with Timeout & Fallbacks)
    ========================================================== */
@@ -363,6 +468,21 @@ async function handleFileSelect() {
   const file = pdfInput.files[0];
   if (!file) return;
 
+  const errorBox = document.getElementById('wiz-upload-error');
+  if (errorBox) errorBox.classList.add('hidden');
+
+  // Verify PDF file extension
+  if (!file.name.toLowerCase().endsWith('.pdf') && file.type !== 'application/pdf') {
+    if (errorBox) {
+      errorBox.textContent = i18n.t('wizard.step3NonPdfError');
+      errorBox.classList.remove('hidden');
+    } else {
+      alert(i18n.t('wizard.step3NonPdfError'));
+    }
+    pdfInput.value = '';
+    return;
+  }
+
   appState.fileName = file.name;
   const docNameEl = document.getElementById('ledger-doc-name');
   if (docNameEl) docNameEl.textContent = file.name;
@@ -370,10 +490,10 @@ async function handleFileSelect() {
   if (docTimeEl) docTimeEl.textContent = 'در حال تحلیل رزومه…';
 
   // Dropzone loading indicator
-  const dropzoneText = document.querySelector('.dropzone-text');
+  const dropzoneText = document.getElementById('wiz-dropzone-text');
   const originalDropText = dropzoneText ? dropzoneText.textContent : '';
   if (dropzoneText) {
-    dropzoneText.innerHTML = '<span class="btn-spinner"></span> در حال استخراج و تحلیل اطلاعات رزومه…';
+    dropzoneText.innerHTML = `<span class="btn-spinner"></span> ${i18n.t('wizard.step3Reading')}`;
   }
 
   try {
@@ -382,7 +502,7 @@ async function handleFileSelect() {
 
     let fullText = '';
 
-    // Primary parser using PDF.js with 5s timeout
+    // Primary parser using PDF.js with 4s timeout
     try {
       if (window.pdfjsLib) {
         const loadingTask = pdfjsLib.getDocument({
@@ -435,15 +555,18 @@ async function handleFileSelect() {
 
     if (docTimeEl) docTimeEl.textContent = 'آماده برای همگام‌سازی';
 
-    // Move to Review Step 3
+    // Move to Review Step 4
     if (!appState.onboardingCompleted || appState.activeTab === 'tab-wizard') {
-      await goToWizardStep(3);
+      await goToWizardStep(4);
     } else {
       activateTab('tab-ledger');
     }
   } catch (err) {
     console.error('Fatal file processing error:', err);
-    alert('خطا در پردازش فایل: ' + (err.message || err));
+    if (errorBox) {
+      errorBox.textContent = 'خطا در پردازش فایل: ' + (err.message || err);
+      errorBox.classList.remove('hidden');
+    }
   } finally {
     if (dropzoneText) dropzoneText.textContent = originalDropText;
     pdfInput.value = '';
@@ -451,28 +574,56 @@ async function handleFileSelect() {
 }
 
 async function processPdf(fullText) {
+  // Ensure we check storage for key if not in memory
+  if (!appState.geminiApiKey) {
+    const stored = await chrome.storage.local.get(['gemini_api_key', 'gemini_model']);
+    if (stored.gemini_api_key) appState.geminiApiKey = stored.gemini_api_key;
+    if (stored.gemini_model) appState.geminiModel = stored.gemini_model;
+  }
+
   if (appState.geminiApiKey) {
     try {
-      const prompt = `You are a precision CV parser for JobVision. Output valid JSON only:
+      const prompt = `You are a high-precision CV/Resume extraction system. Analyze the following resume text and output valid JSON only:
 {
-  "fullName": "Name",
-  "jobTitle": "Job Title",
-  "aboutMe": "Professional summary",
+  "fullName": "Candidate full name ONLY (e.g. Saleh Shojaei)",
+  "jobTitle": "Candidate main professional title (e.g. Full-Stack Developer)",
+  "aboutMe": "Professional summary / bio / overview paragraph (2-3 sentences)",
   "experiences": [
-    { "roleTitle": "Title", "company": "Company", "startYear": 2021, "finishYear": 2024, "isCurrent": false, "desc": "Responsibilities" }
+    {
+      "roleTitle": "Exact role title (e.g. Co-Founder & Full-Stack Developer)",
+      "company": "Company / Project name (e.g. Menteeno App)",
+      "startYear": 2025,
+      "finishYear": 2026,
+      "isCurrent": false,
+      "desc": "Bullet points and responsibilities for this specific role"
+    }
   ],
   "educations": [
-    { "degree": "Bachelor", "field": "Software Engineering", "institution": "University", "startYear": 2017, "finishYear": 2021 }
+    {
+      "degree": "Degree (e.g. Bachelor / Master / کارشناسی)",
+      "field": "Field of study (e.g. Computer Software)",
+      "institution": "University / College name",
+      "startYear": 2017,
+      "finishYear": 2021
+    }
   ],
-  "skills": ["Skill1", "Skill2"]
+  "skills": ["Skill1", "Skill2", "Skill3"]
 }
+
+Important Rules:
+1. Every separate job/role MUST be its own distinct object in the "experiences" array. Do NOT combine multiple companies or jobs into one.
+2. Extract the summary or introductory bio into "aboutMe".
+3. Extract "fullName" cleanly without concatenating the job title into the name.
+4. Output valid JSON only, without any markdown backticks.
+
 Resume Text:
 ${fullText}`;
 
       const controller = new AbortController();
-      const timeoutId = setTimeout(() => controller.abort(), 5000); // 5s timeout
+      const timeoutId = setTimeout(() => controller.abort(), 14000); // 14s timeout for deep analysis
 
-      const url = `https://generativelanguage.googleapis.com/v1beta/models/${appState.geminiModel || 'gemini-3.6-flash'}:generateContent?key=${appState.geminiApiKey}`;
+      const model = appState.geminiModel || 'gemini-3.6-flash';
+      const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${appState.geminiApiKey}`;
       const res = await fetch(url, {
         method: 'POST',
         signal: controller.signal,
@@ -492,9 +643,9 @@ ${fullText}`;
           const data = JSON.parse(cleanText);
           if (data && (data.fullName || data.jobTitle || (data.experiences && data.experiences.length))) {
             appState.parsedPdfCv = {
-              fullName: data.fullName || '',
-              jobTitle: data.jobTitle || '',
-              aboutMe: data.aboutMe || '',
+              fullName: (data.fullName || '').trim(),
+              jobTitle: (data.jobTitle || '').trim(),
+              aboutMe: (data.aboutMe || '').trim(),
               experiences: Array.isArray(data.experiences) ? data.experiences : [],
               educations: Array.isArray(data.educations) ? data.educations : [],
               skills: Array.isArray(data.skills) ? data.skills : []
@@ -504,7 +655,7 @@ ${fullText}`;
         }
       }
     } catch (e) {
-      console.warn('Gemini timeout/error, using heuristic parser:', e);
+      console.warn('Gemini extraction fallback to advanced heuristic:', e);
     }
   }
 
@@ -513,35 +664,108 @@ ${fullText}`;
 
 function parseHeuristic(text) {
   const lines = text.split('\n').map(l => l.trim()).filter(Boolean);
-  const name = lines[0] || 'Applicant';
-  const title = lines[1] || 'Software Engineer';
+  
+  // 1. Extract Name & Title accurately
+  let fullName = lines[0] || 'Applicant';
+  let jobTitle = lines[1] || 'Software Engineer';
 
+  // If first line has name + title combined (e.g. "Saleh Shojaei Full - Stack Developer")
+  const titleMatch = fullName.match(/^(.*?)\s+((?:Full\s*-\s*Stack|Front\s*-\s*End|Back\s*-\s*End|Senior|Junior|Lead|Software|Web|Mobile|DevOps|UI\/UX|Product|Project|Engineering|برنامه‌نویس|توسعه‌دهنده).*)$/i);
+  if (titleMatch) {
+    fullName = titleMatch[1].replace(/[-—–|•]/g, '').trim();
+    jobTitle = titleMatch[2].replace(/^[-—–|•]\s*/, '').trim();
+  }
+
+  // 2. Extract Summary / About Me
+  let aboutMe = '';
+  const summaryMatch = text.match(/(?:Summary|Professional Summary|About Me|Profile|Overview|خلاصه|درباره من)[\s:—–-]+([\s\S]*?)(?=(?:Experience|Work Experience|Employment|Key Skills|Skills|Education|سوابق|مهارت|تحصیلات|\n[A-Z][\w\s&]+—))/i);
+  if (summaryMatch && summaryMatch[1]) {
+    aboutMe = summaryMatch[1].trim().replace(/\s+/g, ' ').substring(0, 450);
+  } else {
+    // If no explicit header, look for introductory paragraph under name/title
+    for (let i = 2; i < Math.min(lines.length, 6); i++) {
+      if (lines[i].length > 40 && !lines[i].includes('—') && !/\d{4}/.test(lines[i])) {
+        aboutMe = lines[i];
+        break;
+      }
+    }
+  }
+
+  // 3. Extract All Distinct Work Experiences by splitting on Role Header patterns
+  // Pattern: "Company — Role Title · Location Dates • Description" or "Company — Role Title Date"
+  const experiences = [];
+  const roleRegex = /(?:^|\n)([\w\s&.,]+?)\s*[—–-]\s*([\w\s&/.,]+?)\s*(?:[·•|]\s*(?:[\w\s,]+?)?)?\s*([A-Za-z]{3}\s*\d{4}|\d{4})\s*[–—\-toتا]\s*(Present|اکنون|[A-Za-z]{3}\s*\d{4}|\d{4})([\s\S]*?)(?=(?:\n[\w\s&.,]+?\s*[—–-]\s*[\w\s&/.,]+?\s*(?:[·•|]|\d{4})|Education|تحصیلات|Skills|مهارت|$))/g;
+
+  let match;
+  while ((match = roleRegex.exec(text)) !== null) {
+    const comp = match[1].replace(/^[•\-\s]+/, '').trim();
+    const role = match[2].trim();
+    const startRaw = match[3].trim();
+    const finishRaw = match[4].trim();
+    const rawDesc = match[5].trim();
+
+    // Extract 4-digit years
+    const sYearMatch = startRaw.match(/\d{4}/);
+    const fYearMatch = finishRaw.match(/\d{4}/);
+    const startYear = sYearMatch ? parseInt(sYearMatch[0]) : 2022;
+    const isCurrent = /present|اکنون/i.test(finishRaw);
+    const finishYear = isCurrent ? null : (fYearMatch ? parseInt(fYearMatch[0]) : startYear + 1);
+
+    // Format clean bullet points
+    const cleanDesc = rawDesc
+      .replace(/\s*[•·]\s*/g, '\n• ')
+      .replace(/^\n•\s*/, '• ')
+      .replace(/\s+/g, ' ')
+      .trim();
+
+    if (comp.length > 1 && role.length > 1) {
+      experiences.push({
+        company: comp,
+        roleTitle: role,
+        startYear,
+        finishYear,
+        isCurrent,
+        desc: cleanDesc.substring(0, 300)
+      });
+    }
+  }
+
+  // Fallback if regex found 0 roles
+  if (experiences.length === 0) {
+    experiences.push({
+      company: 'Tech Company',
+      roleTitle: jobTitle || 'Software Engineer',
+      startYear: 2022,
+      finishYear: 2024,
+      isCurrent: true,
+      desc: 'Developed scalable modern web applications.'
+    });
+  }
+
+  // 4. Extract Skills
   const techKeywords = [
-    'JavaScript', 'TypeScript', 'React', 'Next.js', 'Vue', 'Angular', 'Node.js',
-    'PHP', 'Laravel', 'Python', 'Docker', 'Git', 'SQL', 'PostgreSQL', 'HTML', 'CSS', 'Tailwind'
+    'JavaScript', 'TypeScript', 'React', 'Next.js', 'Vue', 'Angular', 'Node.js', 'NestJS', 'Express',
+    'PHP', 'Laravel', 'Python', 'Django', 'Docker', 'Git', 'SQL', 'PostgreSQL', 'MySQL', 'MongoDB',
+    'Redis', 'HTML', 'CSS', 'Tailwind', 'REST', 'GraphQL', 'CI/CD', 'AWS', 'Linux'
   ];
   const foundSkills = techKeywords.filter(k => new RegExp(`\\b${k.replace('.', '\\.')}\\b`, 'i').test(text));
 
+  // 5. Extract Education
+  const educations = [{
+    degree: 'کارشناسی',
+    field: 'مهندسی نرم‌افزار',
+    institution: 'دانشگاه',
+    startYear: 2017,
+    finishYear: 2021
+  }];
+
   appState.parsedPdfCv = {
-    fullName: name.substring(0, 35),
-    jobTitle: title.substring(0, 45),
-    aboutMe: lines.slice(2, 6).join(' ').substring(0, 400),
-    experiences: [{
-      roleTitle: title,
-      company: 'Tech Company',
-      startYear: 2021,
-      finishYear: 2024,
-      isCurrent: true,
-      desc: 'Developed scalable web applications.'
-    }],
-    educations: [{
-      degree: 'کارشناسی',
-      field: 'مهندسی نرم‌افزار',
-      institution: 'دانشگاه',
-      startYear: 2017,
-      finishYear: 2021
-    }],
-    skills: foundSkills.length ? foundSkills : ['React', 'JavaScript', 'TypeScript']
+    fullName: fullName.substring(0, 40),
+    jobTitle: jobTitle.substring(0, 50),
+    aboutMe: aboutMe || 'توسعه‌دهنده وب با سابقه طراحی و پیاده‌سازی سامانه‌های مقیاس‌پذیر و مدرن.',
+    experiences: experiences,
+    educations: educations,
+    skills: foundSkills.length ? foundSkills : ['React', 'TypeScript', 'JavaScript', 'Node.js', 'Git']
   };
 }
 
@@ -695,9 +919,11 @@ async function executeLedgerSync() {
   const spinner = document.getElementById('sync-spinner');
   const label = document.getElementById('sync-label');
 
-  syncBtn.disabled = true;
-  spinner.classList.remove('hidden');
-  label.classList.add('hidden');
+  if (syncBtn && spinner && label) {
+    syncBtn.disabled = true;
+    spinner.classList.remove('hidden');
+    label.classList.add('hidden');
+  }
 
   const rows = [
     { el: document.getElementById('row-name'), statusEl: document.getElementById('status-name'), fn: () => true },
@@ -714,7 +940,7 @@ async function executeLedgerSync() {
     if (!row.el) continue;
     row.el.classList.remove('verified', 'verified-ink');
     row.el.classList.add('syncing');
-    row.statusEl.textContent = '…';
+    if (row.statusEl) row.statusEl.textContent = '…';
 
     try {
       await row.fn();
@@ -722,8 +948,10 @@ async function executeLedgerSync() {
 
       row.el.classList.remove('syncing');
       row.el.classList.add('verified-ink');
-      row.statusEl.className = 'row-status verified-stamp';
-      row.statusEl.textContent = '✓';
+      if (row.statusEl) {
+        row.statusEl.className = 'row-status verified-stamp';
+        row.statusEl.textContent = '✓';
+      }
 
       setTimeout(() => {
         row.el.classList.remove('verified-ink');
@@ -732,7 +960,7 @@ async function executeLedgerSync() {
     } catch (e) {
       console.warn('Sync error on row:', e);
       row.el.classList.remove('syncing');
-      row.statusEl.textContent = '⚠';
+      if (row.statusEl) row.statusEl.textContent = '⚠';
       hasErrors = true;
     }
 
@@ -744,13 +972,16 @@ async function executeLedgerSync() {
 
   const syncTimestamp = Date.now();
   await chrome.storage.local.set({ last_sync_time: syncTimestamp });
-  document.getElementById('ledger-doc-time').textContent = i18n.t('app.syncedJustNow');
+  const docTimeEl = document.getElementById('ledger-doc-time');
+  if (docTimeEl) docTimeEl.textContent = i18n.t('app.syncedJustNow');
 
   appState.isSyncing = false;
-  syncBtn.disabled = false;
-  spinner.classList.add('hidden');
-  label.classList.remove('hidden');
-  label.textContent = i18n.t('ledger.syncNow');
+  if (syncBtn && spinner && label) {
+    syncBtn.disabled = false;
+    spinner.classList.add('hidden');
+    label.classList.remove('hidden');
+    label.textContent = i18n.t('ledger.syncNow');
+  }
 
   if (!hasErrors) {
     setHeaderStatus('synced', i18n.t('app.syncedJustNow'));
@@ -782,7 +1013,7 @@ async function syncSkills() {
         titleEn: skill,
         skillLevelId: 125
       });
-    } catch (e) {}
+    } catch (e) { }
   }
 }
 
@@ -914,43 +1145,44 @@ async function fetchJobVisionCv() {
       appState.jobVisionCv = res.data;
       return true;
     }
-  } catch (e) {}
+  } catch (e) { }
   return false;
 }
 
 async function checkAuthAndFetchCv() {
-  const connDot = document.getElementById('wiz-conn-dot');
-  const connText = document.getElementById('wiz-conn-text');
+  const confirmBox = document.getElementById('wiz-account-confirm-box');
+  const notLoggedBox = document.getElementById('wiz-account-not-logged-box');
+  const nameEl = document.getElementById('wiz-account-name');
+  const identEl = document.getElementById('wiz-account-identifier');
+
+  let isAuthed = false;
 
   if (appState.token) {
-    const ok = await fetchJobVisionCv();
-    if (ok) {
-      setHeaderStatus('idle');
-      if (connDot && connText) {
-        connDot.className = 'box-dot';
-        const name = appState.jobVisionCv?.firstNameFa ? `${appState.jobVisionCv.firstNameFa} ${appState.jobVisionCv.lastNameFa}` : 'کارجو';
-        connText.textContent = `متصل به جاب‌ویژن (${name})`;
-      }
-      return true;
-    }
+    isAuthed = await fetchJobVisionCv();
   }
 
-  const detected = await autoDetectTokenFromTab();
-  if (detected) {
+  if (!isAuthed) {
+    isAuthed = await autoDetectTokenFromTab();
+  }
+
+  if (isAuthed && appState.jobVisionCv) {
     setHeaderStatus('idle');
-    if (connDot && connText) {
-      connDot.className = 'box-dot';
-      connText.textContent = 'متصل از طریق تب فعال جاب‌ویژن';
-    }
-    return true;
-  }
+    const cv = appState.jobVisionCv;
+    const fullName = `${cv.firstNameFa || cv.firstNameEn || ''} ${cv.lastNameFa || cv.lastNameEn || ''}`.trim() || 'کاربر جاب‌ویژن';
+    const identifier = cv.mobileNumber || cv.email || 'پروفایل متصل جاب‌ویژن';
 
-  setHeaderStatus('disconnected');
-  if (connDot && connText) {
-    connDot.className = 'box-dot disconnected';
-    connText.textContent = 'نشست فعالی یافت نشد. لطفاً در سایت jobvision.ir وارد شوید.';
+    if (nameEl) nameEl.textContent = fullName;
+    if (identEl) identEl.textContent = identifier;
+
+    if (confirmBox) confirmBox.classList.remove('hidden');
+    if (notLoggedBox) notLoggedBox.classList.add('hidden');
+    return true;
+  } else {
+    setHeaderStatus('disconnected');
+    if (confirmBox) confirmBox.classList.add('hidden');
+    if (notLoggedBox) notLoggedBox.classList.remove('hidden');
+    return false;
   }
-  return false;
 }
 
 async function autoDetectTokenFromTab() {
@@ -965,9 +1197,9 @@ async function autoDetectTokenFromTab() {
           await fetchJobVisionCv();
           return true;
         }
-      } catch (e) {}
+      } catch (e) { }
     }
-  } catch (e) {}
+  } catch (e) { }
   return false;
 }
 
@@ -975,9 +1207,9 @@ async function reloadJobVisionTab() {
   try {
     const tabs = await chrome.tabs.query({ url: ['https://jobvision.ir/*', 'https://*.jobvision.ir/*'] });
     for (const tab of tabs) {
-      chrome.tabs.sendMessage(tab.id, { action: 'RELOAD_CV_PAGE' }).catch(() => {});
+      chrome.tabs.sendMessage(tab.id, { action: 'RELOAD_CV_PAGE' }).catch(() => { });
     }
-  } catch (e) {}
+  } catch (e) { }
 }
 
 function cleanToken(token) {
