@@ -1,3 +1,7 @@
+<p align="center">
+  <img src=".github/assets/hero-banner.jpg" alt="همگامساز جابویژن — Chrome extension that syncs your resume PDF to your JobVision profile" width="100%">
+</p>
+
 <div align="center">
 
 # 🚀 JobVision CV Sync Pro
