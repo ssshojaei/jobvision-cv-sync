@@ -21,12 +21,11 @@ if (window.pdfjsLib) {
 }
 
 const API_BASE = 'https://candidateapi.jobvision.ir/api/v1';
-
 // Application State
 let appState = {
   token: '',
   geminiApiKey: '',
-  geminiModel: 'gemini-3.6-flash',
+  geminiModel: 'gemini-2.5-flash',
   rawPdfText: '',
   fileName: '',
   jobVisionCv: null,
@@ -117,8 +116,14 @@ async function loadStateAndRestore() {
     document.getElementById('app-gemini-key').value = data.gemini_api_key;
   }
   if (data.gemini_model) {
-    appState.geminiModel = data.gemini_model;
-    document.getElementById('app-gemini-model').value = data.gemini_model;
+    if (data.gemini_model === 'gemini-3.6-flash') {
+      appState.geminiModel = 'gemini-2.5-flash';
+      await chrome.storage.local.set({ gemini_model: 'gemini-2.5-flash' });
+    } else {
+      appState.geminiModel = data.gemini_model;
+    }
+    const modelSelect = document.getElementById('app-gemini-model');
+    if (modelSelect) modelSelect.value = appState.geminiModel;
   }
 
   appState.onboardingCompleted = !!data.onboarding_completed;
@@ -356,22 +361,30 @@ function showGeminiValidationStatus(isValid, msg) {
   statusEl.classList.remove('hidden');
 }
 
-async function validateGeminiKey(key, model = 'gemini-3.6-flash') {
-  try {
-    const controller = new AbortController();
-    const timeoutId = setTimeout(() => controller.abort(), 5000);
-    const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${key}`;
-    const res = await fetch(url, {
-      method: 'POST',
-      signal: controller.signal,
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ contents: [{ parts: [{ text: 'Respond with OK' }] }] })
-    });
-    clearTimeout(timeoutId);
-    return res.ok;
-  } catch (e) {
-    return false;
+async function validateGeminiKey(key, model = 'gemini-2.5-flash') {
+  const modelsToTry = [model, 'gemini-2.5-flash', 'gemini-2.0-flash', 'gemini-1.5-flash']
+    .filter((v, i, a) => a.indexOf(v) === i && v && v !== 'gemini-3.6-flash');
+
+  for (const m of modelsToTry) {
+    try {
+      const controller = new AbortController();
+      const timeoutId = setTimeout(() => controller.abort(), 6000);
+      const url = `https://generativelanguage.googleapis.com/v1beta/models/${m}:generateContent?key=${key}`;
+      const res = await fetch(url, {
+        method: 'POST',
+        signal: controller.signal,
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ contents: [{ parts: [{ text: 'Respond with OK' }] }] })
+      });
+      clearTimeout(timeoutId);
+      if (res.ok) {
+        appState.geminiModel = m;
+        await chrome.storage.local.set({ gemini_model: m });
+        return true;
+      }
+    } catch (e) { }
   }
+  return false;
 }
 
 function populateReviewForm() {
@@ -578,20 +591,21 @@ async function processPdf(fullText) {
   if (!appState.geminiApiKey) {
     const stored = await chrome.storage.local.get(['gemini_api_key', 'gemini_model']);
     if (stored.gemini_api_key) appState.geminiApiKey = stored.gemini_api_key;
-    if (stored.gemini_model) appState.geminiModel = stored.gemini_model;
+    if (stored.gemini_model) {
+      appState.geminiModel = stored.gemini_model === 'gemini-3.6-flash' ? 'gemini-2.5-flash' : stored.gemini_model;
+    }
   }
 
   if (appState.geminiApiKey) {
-    try {
-      const prompt = `You are a high-precision CV/Resume extraction system. Analyze the following resume text and output valid JSON only:
+    const prompt = `You are a high-precision CV/Resume extraction system. Analyze the following resume text and output valid JSON only:
 {
   "fullName": "Candidate full name ONLY (e.g. Saleh Shojaei)",
   "jobTitle": "Candidate main professional title (e.g. Full-Stack Developer)",
-  "aboutMe": "Professional summary / bio / overview paragraph (2-3 sentences)",
+  "aboutMe": "Professional summary / bio / overview paragraph (2-3 sentences max)",
   "experiences": [
     {
-      "roleTitle": "Exact role title (e.g. Co-Founder & Full-Stack Developer)",
-      "company": "Company / Project name (e.g. Menteeno App)",
+      "roleTitle": "Exact role title (e.g. Founder & Full-Stack Developer)",
+      "company": "Company / Project name (e.g. RoostKit)",
       "startYear": 2025,
       "finishYear": 2026,
       "isCurrent": false,
@@ -611,51 +625,66 @@ async function processPdf(fullText) {
 }
 
 Important Rules:
-1. Every separate job/role MUST be its own distinct object in the "experiences" array. Do NOT combine multiple companies or jobs into one.
-2. Extract the summary or introductory bio into "aboutMe".
-3. Extract "fullName" cleanly without concatenating the job title into the name.
-4. Output valid JSON only, without any markdown backticks.
+1. "experiences": EVERY separate job or role MUST be its own distinct object in the "experiences" array. Never combine multiple roles or companies into one.
+2. For current jobs, set "isCurrent": true and "finishYear": null.
+3. Keep "roleTitle" concise (e.g. "Mobile & Web Product Engineer"). NEVER dump the entire resume or descriptions into roleTitle.
+4. Extract "aboutMe" summary paragraph cleanly.
+5. Extract "fullName" cleanly without concatenating the title into the name.
+6. Output valid JSON only, without any markdown fences.
 
 Resume Text:
 ${fullText}`;
 
-      const controller = new AbortController();
-      const timeoutId = setTimeout(() => controller.abort(), 14000); // 14s timeout for deep analysis
+    const modelsToTry = [appState.geminiModel || 'gemini-2.5-flash', 'gemini-2.5-flash', 'gemini-2.0-flash', 'gemini-1.5-flash']
+      .filter((v, i, a) => a.indexOf(v) === i && v && v !== 'gemini-3.6-flash');
 
-      const model = appState.geminiModel || 'gemini-3.6-flash';
-      const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${appState.geminiApiKey}`;
-      const res = await fetch(url, {
-        method: 'POST',
-        signal: controller.signal,
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          contents: [{ parts: [{ text: prompt }] }],
-          generationConfig: { responseMimeType: 'application/json' }
-        })
-      });
-      clearTimeout(timeoutId);
+    for (const currentModel of modelsToTry) {
+      try {
+        const controller = new AbortController();
+        const timeoutId = setTimeout(() => controller.abort(), 15000);
+        const url = `https://generativelanguage.googleapis.com/v1beta/models/${currentModel}:generateContent?key=${appState.geminiApiKey}`;
+        const res = await fetch(url, {
+          method: 'POST',
+          signal: controller.signal,
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            contents: [{ parts: [{ text: prompt }] }],
+            generationConfig: { responseMimeType: 'application/json' }
+          })
+        });
+        clearTimeout(timeoutId);
 
-      if (res.ok) {
-        const json = await res.json();
-        const text = json?.candidates?.[0]?.content?.parts?.[0]?.text;
-        if (text) {
-          const cleanText = text.replace(/```json\s*|```/g, '').trim();
-          const data = JSON.parse(cleanText);
-          if (data && (data.fullName || data.jobTitle || (data.experiences && data.experiences.length))) {
-            appState.parsedPdfCv = {
-              fullName: (data.fullName || '').trim(),
-              jobTitle: (data.jobTitle || '').trim(),
-              aboutMe: (data.aboutMe || '').trim(),
-              experiences: Array.isArray(data.experiences) ? data.experiences : [],
-              educations: Array.isArray(data.educations) ? data.educations : [],
-              skills: Array.isArray(data.skills) ? data.skills : []
-            };
-            return;
+        if (res.ok) {
+          const json = await res.json();
+          const text = json?.candidates?.[0]?.content?.parts?.[0]?.text;
+          if (text) {
+            const cleanText = text.replace(/```json\s*|```/g, '').trim();
+            const data = JSON.parse(cleanText);
+            if (data && (data.fullName || data.jobTitle || (data.experiences && data.experiences.length))) {
+              appState.parsedPdfCv = {
+                fullName: (data.fullName || '').trim().substring(0, 40),
+                jobTitle: (data.jobTitle || '').trim().substring(0, 50),
+                aboutMe: (data.aboutMe || '').trim().substring(0, 500),
+                experiences: Array.isArray(data.experiences) ? data.experiences.map(e => ({
+                  company: (e.company || 'Tech Company').substring(0, 60),
+                  roleTitle: (e.roleTitle || 'Software Engineer').substring(0, 60),
+                  startYear: parseInt(e.startYear) || 2022,
+                  finishYear: e.isCurrent ? null : (parseInt(e.finishYear) || null),
+                  isCurrent: !!e.isCurrent,
+                  desc: (e.desc || '').substring(0, 600)
+                })) : [],
+                educations: Array.isArray(data.educations) ? data.educations : [],
+                skills: Array.isArray(data.skills) ? data.skills : []
+              };
+              appState.geminiModel = currentModel;
+              await chrome.storage.local.set({ gemini_model: currentModel });
+              return;
+            }
           }
         }
+      } catch (e) {
+        console.warn(`Gemini attempt with model ${currentModel} failed:`, e);
       }
-    } catch (e) {
-      console.warn('Gemini extraction fallback to advanced heuristic:', e);
     }
   }
 
@@ -663,108 +692,239 @@ ${fullText}`;
 }
 
 function parseHeuristic(text) {
-  const lines = text.split('\n').map(l => l.trim()).filter(Boolean);
-  
-  // 1. Extract Name & Title accurately
-  let fullName = lines[0] || 'Applicant';
-  let jobTitle = lines[1] || 'Software Engineer';
+  const normalized = text.replace(/\r\n/g, '\n');
+  const lines = normalized.split('\n').map(l => l.trim()).filter(Boolean);
 
-  // If first line has name + title combined (e.g. "Saleh Shojaei Full - Stack Developer")
-  const titleMatch = fullName.match(/^(.*?)\s+((?:Full\s*-\s*Stack|Front\s*-\s*End|Back\s*-\s*End|Senior|Junior|Lead|Software|Web|Mobile|DevOps|UI\/UX|Product|Project|Engineering|برنامه‌نویس|توسعه‌دهنده).*)$/i);
+  // 1. Extract Name & Job Title
+  let fullName = '';
+  let jobTitle = '';
+
+  const emailMatch = normalized.match(/([a-zA-Z0-9._%+-]+)@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}/);
+  const firstFew = lines.slice(0, 3).join(' ');
+
+  const titleKeywords = /(?:Full\s*-\s*Stack\s*(?:Developer|Engineer)?|Front\s*-\s*End\s*(?:Developer|Engineer)?|Back\s*-\s*End\s*(?:Developer|Engineer)?|Software\s*(?:Engineer|Developer)|Mobile\s*(?:Developer|Engineer)|DevOps\s*Engineer|Product\s*Manager|UI\/UX\s*Designer|مهندس نرم‌افزار|برنامه‌نویس(?:\s*ارشد)?|توسعه‌دهنده(?:\s*ارشد)?(?:\s*فرانت‌اند|\s*بک‌اند|\s*وب)?)/i;
+  const titleMatch = firstFew.match(titleKeywords);
+
   if (titleMatch) {
-    fullName = titleMatch[1].replace(/[-—–|•]/g, '').trim();
-    jobTitle = titleMatch[2].replace(/^[-—–|•]\s*/, '').trim();
+    jobTitle = titleMatch[0].trim();
+    const beforePart = firstFew.substring(0, titleMatch.index).replace(/[-—–|•]/g, '').trim();
+    if (beforePart.length >= 3 && beforePart.length <= 40 && !/^\d+$/.test(beforePart)) {
+      fullName = beforePart;
+    }
   }
 
-  // 2. Extract Summary / About Me
+  if (!fullName && lines.length > 0) {
+    const candidate = lines[0].replace(/[-—–|•].*$/, '').trim();
+    if (candidate.length >= 3 && candidate.length <= 35 && !/(?:resume|cv|summary|experience|سوابق|رزومه)/i.test(candidate)) {
+      fullName = candidate;
+    }
+  }
+
+  if (!fullName && emailMatch) {
+    const userPart = emailMatch[1].replace(/[0-9._]/g, ' ').trim();
+    if (userPart.length >= 3) {
+      fullName = userPart.split(/\s+/).map(w => w.charAt(0).toUpperCase() + w.slice(1)).join(' ');
+    }
+  }
+
+  if (!fullName) fullName = 'کاربر جاب‌ویژن';
+  if (!jobTitle) jobTitle = (lines[1] && lines[1].length < 50) ? lines[1] : 'Software Engineer';
+
+  // 2. Summary / About Me
   let aboutMe = '';
-  const summaryMatch = text.match(/(?:Summary|Professional Summary|About Me|Profile|Overview|خلاصه|درباره من)[\s:—–-]+([\s\S]*?)(?=(?:Experience|Work Experience|Employment|Key Skills|Skills|Education|سوابق|مهارت|تحصیلات|\n[A-Z][\w\s&]+—))/i);
+  const summaryMatch = normalized.match(/(?:SUMMARY|About Me|Profile|Overview|خلاصه|درباره من)[\s:—–-]+([\s\S]*?)(?=(?:SKILLS|EXPERIENCE|WORK EXPERIENCE|EDUCATION|DOMAIN KNOWLEDGE|مهارت|سوابق|تحصیلات|$))/i);
   if (summaryMatch && summaryMatch[1]) {
-    aboutMe = summaryMatch[1].trim().replace(/\s+/g, ' ').substring(0, 450);
+    aboutMe = summaryMatch[1].replace(/\s+/g, ' ').trim().substring(0, 450);
   } else {
-    // If no explicit header, look for introductory paragraph under name/title
-    for (let i = 2; i < Math.min(lines.length, 6); i++) {
+    for (let i = 1; i < Math.min(lines.length, 5); i++) {
       if (lines[i].length > 40 && !lines[i].includes('—') && !/\d{4}/.test(lines[i])) {
-        aboutMe = lines[i];
+        aboutMe = lines[i].substring(0, 450);
         break;
       }
     }
   }
 
-  // 3. Extract All Distinct Work Experiences by splitting on Role Header patterns
-  // Pattern: "Company — Role Title · Location Dates • Description" or "Company — Role Title Date"
+  // 3. Work Experiences Extraction
+  const expMatch = normalized.match(/(?:EXPERIENCE|WORK EXPERIENCE|EMPLOYMENT HISTORY|سوابق شغلی|سوابق کاری)[\s:—–-]+([\s\S]*?)(?=(?:EDUCATION|PROJECTS|SKILLS|CERTIFICATES|HONORS|PUBLICATIONS|LANGUAGES|تحصیلات|مهارت‌ها|$))/i);
+  const expSection = expMatch ? expMatch[1] : normalized;
+
+  const dateRegex = /(?:(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]*\.?\s*)?(\d{4}|[۰-۹]{4})\s*(?:[–—\-]|to|تا|–)\s*(Present|Current|Now|اکنون|حال حاضر|(?:(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]*\.?\s*)?(\d{4}|[۰-۹]{4}))/gi;
+
+  const dates = [];
+  let d;
+  while ((d = dateRegex.exec(expSection)) !== null) {
+    const rawStart = d[1].replace(/[۰-۹]/g, c => '0123456789'['۰۱۲۳۴۵۶۷۸۹'.indexOf(c)]);
+    const rawEnd = d[3] ? d[3].replace(/[۰-۹]/g, c => '0123456789'['۰۱۲۳۴۵۶۷۸۹'.indexOf(c)]) : null;
+    const isCur = /present|current|now|اکنون|حال حاضر/i.test(d[2]);
+    const startYr = parseInt(rawStart);
+    const finishYr = isCur ? null : (rawEnd ? parseInt(rawEnd) : startYr + 1);
+
+    dates.push({
+      start: d.index,
+      end: d.index + d[0].length,
+      startYear: isNaN(startYr) ? 2022 : startYr,
+      finishYear: isNaN(finishYr) ? null : finishYr,
+      isCurrent: isCur
+    });
+  }
+
   const experiences = [];
-  const roleRegex = /(?:^|\n)([\w\s&.,]+?)\s*[—–-]\s*([\w\s&/.,]+?)\s*(?:[·•|]\s*(?:[\w\s,]+?)?)?\s*([A-Za-z]{3}\s*\d{4}|\d{4})\s*[–—\-toتا]\s*(Present|اکنون|[A-Za-z]{3}\s*\d{4}|\d{4})([\s\S]*?)(?=(?:\n[\w\s&.,]+?\s*[—–-]\s*[\w\s&/.,]+?\s*(?:[·•|]|\d{4})|Education|تحصیلات|Skills|مهارت|$))/g;
+  let currentCompany = '';
 
-  let match;
-  while ((match = roleRegex.exec(text)) !== null) {
-    const comp = match[1].replace(/^[•\-\s]+/, '').trim();
-    const role = match[2].trim();
-    const startRaw = match[3].trim();
-    const finishRaw = match[4].trim();
-    const rawDesc = match[5].trim();
+  for (let i = 0; i < dates.length; i++) {
+    const cur = dates[i];
+    const prev = i > 0 ? dates[i - 1] : null;
+    const next = i + 1 < dates.length ? dates[i + 1] : null;
 
-    // Extract 4-digit years
-    const sYearMatch = startRaw.match(/\d{4}/);
-    const fYearMatch = finishRaw.match(/\d{4}/);
-    const startYear = sYearMatch ? parseInt(sYearMatch[0]) : 2022;
-    const isCurrent = /present|اکنون/i.test(finishRaw);
-    const finishYear = isCurrent ? null : (fYearMatch ? parseInt(fYearMatch[0]) : startYear + 1);
+    let rawHeader = '';
+    if (!prev) {
+      const chunk = expSection.substring(0, cur.start);
+      const linesChunk = chunk.split('\n').filter(Boolean);
+      rawHeader = linesChunk[linesChunk.length - 1] || chunk;
+    } else {
+      const chunk = expSection.substring(prev.end, cur.start);
+      const lastBullet = chunk.lastIndexOf('•');
+      if (lastBullet !== -1) {
+        const afterBullet = chunk.substring(lastBullet + 1);
+        const headerMatch = afterBullet.match(/(?:[A-Z\u0600-\u06FF][\w\s&.,()/-]+?\s*(?:—|–|-|@|·|\(promoted).*)$/);
+        rawHeader = headerMatch ? headerMatch[0] : afterBullet;
+      } else {
+        const linesChunk = chunk.split('\n').filter(Boolean);
+        rawHeader = linesChunk[linesChunk.length - 1] || chunk;
+      }
+    }
 
-    // Format clean bullet points
+    let rawDesc = '';
+    if (!next) {
+      rawDesc = expSection.substring(cur.end);
+    } else {
+      const chunk = expSection.substring(cur.end, next.start);
+      const lastBullet = chunk.lastIndexOf('•');
+      if (lastBullet !== -1) {
+        const afterBullet = chunk.substring(lastBullet);
+        const nextHeaderMatch = afterBullet.match(/(?:[A-Z\u0600-\u06FF][\w\s&.,()/-]+?\s*(?:—|–|-|@|·|\(promoted).*)$/);
+        if (nextHeaderMatch) {
+          rawDesc = chunk.substring(0, lastBullet + nextHeaderMatch.index);
+        } else {
+          rawDesc = chunk;
+        }
+      } else {
+        const linesChunk = chunk.split('\n').filter(Boolean);
+        if (linesChunk.length > 1) {
+          rawDesc = linesChunk.slice(0, -1).join('\n');
+        } else {
+          rawDesc = chunk;
+        }
+      }
+    }
+
+    let cleanHeader = rawHeader
+      .replace(/^[•·*—–\-\s]+/, '')
+      .replace(/[·•|]\s*(?:Remote|On-site|Hybrid|Paris|Iran|Tehran|تهران|[\w\s,]+?)\s*$/i, '')
+      .replace(/\s+/g, ' ')
+      .trim();
+
+    let company = '';
+    let roleTitle = '';
+
+    if (cleanHeader.includes('—') || cleanHeader.includes('–')) {
+      const parts = cleanHeader.split(/\s*[—–]\s*/);
+      company = parts[0].trim();
+      roleTitle = parts.slice(1).join(' - ').trim();
+    } else if (cleanHeader.includes(' @ ')) {
+      const parts = cleanHeader.split(/\s*@\s*/);
+      roleTitle = parts[0].trim();
+      company = parts[1].trim();
+    } else if (cleanHeader.includes(' - ') && !/full\s*-\s*stack|front\s*-\s*end|back\s*-\s*end/i.test(cleanHeader)) {
+      const parts = cleanHeader.split(/\s+-\s+/);
+      company = parts[0].trim();
+      roleTitle = parts.slice(1).join(' - ').trim();
+    } else if (/\(promoted from\)/i.test(cleanHeader)) {
+      roleTitle = cleanHeader.trim();
+      company = currentCompany;
+    } else {
+      roleTitle = cleanHeader;
+      company = currentCompany;
+    }
+
+    roleTitle = roleTitle.replace(/^[•·*—–\-\s]+/, '').replace(/[·•|]\s*(?:Remote|On-site|Hybrid|[\w\s,]+?)\s*$/i, '').trim();
+    company = company.replace(/^[•·*—–\-\s]+/, '').trim();
+
+    if (company && company.length >= 2) {
+      currentCompany = company;
+    }
+
     const cleanDesc = rawDesc
-      .replace(/\s*[•·]\s*/g, '\n• ')
+      .replace(/\s*[•·*]\s*/g, '\n• ')
       .replace(/^\n•\s*/, '• ')
       .replace(/\s+/g, ' ')
       .trim();
 
-    if (comp.length > 1 && role.length > 1) {
+    if (roleTitle.length > 70) roleTitle = roleTitle.substring(0, 70).trim();
+    if (company.length > 60) company = company.substring(0, 60).trim();
+
+    if (roleTitle.length > 1) {
       experiences.push({
-        company: comp,
-        roleTitle: role,
-        startYear,
-        finishYear,
-        isCurrent,
-        desc: cleanDesc.substring(0, 300)
+        company: company || currentCompany || 'Tech Company',
+        roleTitle: roleTitle || 'Software Engineer',
+        startYear: cur.startYear,
+        finishYear: cur.finishYear,
+        isCurrent: cur.isCurrent,
+        desc: cleanDesc.substring(0, 600)
       });
     }
   }
 
-  // Fallback if regex found 0 roles
   if (experiences.length === 0) {
     experiences.push({
       company: 'Tech Company',
-      roleTitle: jobTitle || 'Software Engineer',
+      roleTitle: (jobTitle && jobTitle.length < 50) ? jobTitle : 'Software Engineer',
       startYear: 2022,
       finishYear: 2024,
       isCurrent: true,
-      desc: 'Developed scalable modern web applications.'
+      desc: 'توسعه و طراحی سامانه‌های نرم‌افزاری مقیاس‌پذیر.'
     });
   }
 
-  // 4. Extract Skills
+  // 4. Skills
   const techKeywords = [
     'JavaScript', 'TypeScript', 'React', 'Next.js', 'Vue', 'Angular', 'Node.js', 'NestJS', 'Express',
     'PHP', 'Laravel', 'Python', 'Django', 'Docker', 'Git', 'SQL', 'PostgreSQL', 'MySQL', 'MongoDB',
-    'Redis', 'HTML', 'CSS', 'Tailwind', 'REST', 'GraphQL', 'CI/CD', 'AWS', 'Linux'
+    'Redis', 'HTML', 'CSS', 'Tailwind', 'REST', 'GraphQL', 'CI/CD', 'AWS', 'Linux', 'React Native',
+    'Expo', 'Redux', 'Zustand', 'WHMCS', 'WooCommerce', 'WordPress', 'Jest', 'Vitest', 'Playwright'
   ];
-  const foundSkills = techKeywords.filter(k => new RegExp(`\\b${k.replace('.', '\\.')}\\b`, 'i').test(text));
+  const foundSkills = techKeywords.filter(k => new RegExp(`\\b${k.replace('.', '\\.')}\\b`, 'i').test(normalized));
 
-  // 5. Extract Education
-  const educations = [{
-    degree: 'کارشناسی',
-    field: 'مهندسی نرم‌افزار',
-    institution: 'دانشگاه',
-    startYear: 2017,
-    finishYear: 2021
-  }];
+  // 5. Educations
+  const educations = [];
+  const eduMatch = normalized.match(/(?:EDUCATION|تحصیلات)[\s:—–-]+([\s\S]*?)(?=(?:EXPERIENCE|SKILLS|PROJECTS|$))/i);
+  if (eduMatch) {
+    const eduText = eduMatch[1];
+    const eduLines = eduText.split('\n').filter(Boolean);
+    const yrMatch = eduText.match(/(\d{4}|[۰-۹]{4})\s*(?:[–—\-]|to|تا)\s*(\d{4}|[۰-۹]{4})/);
+    educations.push({
+      degree: eduLines[0] || 'کارشناسی',
+      field: eduLines[1] || 'مهندسی کامپیوتر',
+      institution: eduLines[2] || 'دانشگاه',
+      startYear: yrMatch ? parseInt(yrMatch[1].replace(/[۰-۹]/g, c => '0123456789'['۰۱۲۳۴۵۶۷۸۹'.indexOf(c)])) : 2017,
+      finishYear: yrMatch ? parseInt(yrMatch[2].replace(/[۰-۹]/g, c => '0123456789'['۰۱۲۳۴۵۶۷۸۹'.indexOf(c)])) : 2021
+    });
+  } else {
+    educations.push({
+      degree: 'کارشناسی',
+      field: 'مهندسی کامپیوتر / نرم‌افزار',
+      institution: 'دانشگاه',
+      startYear: 2017,
+      finishYear: 2021
+    });
+  }
 
   appState.parsedPdfCv = {
     fullName: fullName.substring(0, 40),
     jobTitle: jobTitle.substring(0, 50),
-    aboutMe: aboutMe || 'توسعه‌دهنده وب با سابقه طراحی و پیاده‌سازی سامانه‌های مقیاس‌پذیر و مدرن.',
-    experiences: experiences,
-    educations: educations,
+    aboutMe: aboutMe || 'توسعه‌دهنده نرم‌افزار با سابقه پیاده‌سازی پروژه‌های مقیاس‌پذیر و مدرن.',
+    experiences,
+    educations,
     skills: foundSkills.length ? foundSkills : ['React', 'TypeScript', 'JavaScript', 'Node.js', 'Git']
   };
 }
