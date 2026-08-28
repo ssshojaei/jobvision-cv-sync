@@ -959,6 +959,11 @@ body {
   outline: none;
 }
 
+.input-sm {
+  padding: 4px 8px;
+  font-size: 11px;
+}
+
 .input-field:focus,
 .select-field:focus,
 .textarea-field:focus {
