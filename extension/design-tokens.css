@@ -1,0 +1,100 @@
+/* ==========================================================
+   Design System Tokens — Field Ledger + Match Ink (Revision v3)
+   ========================================================== */
+
+@import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Instrument+Sans:wght@500;600;700&family=Inter:wght@400;500;600&family=Vazirmatn:wght@400;500;600;700&display=swap');
+
+:root {
+  /* 6 Named Color Tokens */
+  --color-paper:    #F7F8F4; /* Background — cool, slightly greige paper */
+  --color-ink:      #21262D; /* Primary text */
+  --color-cobalt:   #3B4CE0; /* Primary brand / actions / links */
+  --color-marigold: #F2A93B; /* Match Ink signature accent — reserved ONLY for sync/verify moment */
+  --color-sage:     #6E9E7C; /* Verified / success state, used quietly (small dot, thin border) */
+  --color-rose:     #D98A93; /* Needs-review / attention — muted, never alarm-red */
+
+  /* Structural & Surface Tokens */
+  --color-surface:        #FFFFFF;
+  --color-surface-subtle: #F0F2EB;
+  --color-border:         #E4E4DE;
+  --color-border-hover:   #D0D2CA;
+  --color-text-muted:     #6E7781;
+  --color-text-subtle:    #8C959F;
+
+  /* Typography Roles — Arad as primary Persian typeface */
+  --font-display: 'Arad', 'Vazirmatn', -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-body:    'Arad', 'Vazirmatn', 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-latin:   'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-mono:    'IBM Plex Mono', 'SF Mono', Consolas, monospace;
+
+  /* 8px Spacing Scale */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-8: 32px;
+
+  /* Radii */
+  --radius-card: 6px;
+  --radius-btn:  6px;
+  --radius-tag:  4px;
+  --radius-pill: 4px;
+
+  /* Elevation */
+  --shadow-none: none;
+  --shadow-active-row: 0 2px 8px rgba(33, 38, 45, 0.06);
+
+  /* Tabular figures for numbers */
+  font-feature-settings: "tnum";
+  font-variant-numeric: tabular-nums;
+}
+
+/* Match Ink Keyframe Animations */
+@keyframes matchInkSweep {
+  0% {
+    width: 0%;
+    opacity: 0.8;
+  }
+  50% {
+    width: 100%;
+    opacity: 1;
+  }
+  100% {
+    width: 100%;
+    opacity: 0;
+  }
+}
+
+@keyframes inkStampPress {
+  0% {
+    transform: scale(1.35) rotate(-6deg);
+    opacity: 0;
+  }
+  60% {
+    transform: scale(0.92) rotate(1deg);
+    opacity: 1;
+  }
+  100% {
+    transform: scale(1) rotate(0deg);
+    opacity: 1;
+  }
+}
+
+@keyframes statusPulse {
+  0%, 100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.6;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, ::before, ::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}

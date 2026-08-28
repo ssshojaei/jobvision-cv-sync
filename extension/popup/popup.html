@@ -3,416 +3,391 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>JobVision CV Sync Pro</title>
+  <title>JobVision Sync</title>
+  <link rel="stylesheet" href="../design-tokens.css">
   <link rel="stylesheet" href="popup.css">
 </head>
 <body>
   <div class="app-container">
-    <!-- Header -->
+    <!-- Header: Wordmark & Single Source of Truth Status Pill -->
     <header class="app-header">
-      <div class="header-left">
-        <div class="brand">
-          <div class="logo-icon">JV</div>
-          <div class="brand-text">
-            <h1 data-i18n="app.title">همگام‌ساز رزومه جاب‌ویژن</h1>
-            <p class="subtitle" data-i18n="app.subtitle">JobVision CV Sync Pro</p>
-          </div>
-        </div>
+      <div class="wordmark-group">
+        <span class="wordmark-dot" id="header-status-dot"></span>
+        <h1 class="wordmark-title" data-i18n="app.title">همگام‌ساز جاب‌ویژن</h1>
       </div>
-      <div class="header-right">
-        <a href="https://github.com/ssshojaei/jobvision-cv-sync" target="_blank" class="github-btn" data-i18n-title="app.githubTooltip" id="github-header-link">
-          <svg class="github-icon" viewBox="0 0 24 24" width="16" height="16" fill="currentColor">
-            <path d="M12 0C5.37 0 0 5.37 0 12c0 5.31 3.435 9.795 8.205 11.385.6.105.825-.255.825-.57 0-.285-.015-1.23-.015-2.235-3.015.555-3.795-.735-4.035-1.41-.135-.345-.72-1.41-1.23-1.695-.42-.225-1.02-.78-.015-.795.945-.015 1.62.87 1.845 1.23 1.08 1.815 2.805 1.305 3.495.99.105-.78.42-1.305.765-1.605-2.67-.3-5.46-1.335-5.46-5.925 0-1.305.465-2.385 1.23-3.225-.12-.3-.54-1.53.12-3.18 0 0 1.005-.315 3.3 1.23.96-.27 1.98-.405 3-.405s2.04.135 3 .405c2.295-1.56 3.3-1.23 3.3-1.23.66 1.65.24 2.88.12 3.18.765.84 1.23 1.905 1.23 3.225 0 4.605-2.805 5.625-5.475 5.925.435.375.81 1.095.81 2.22 0 1.605-.015 2.895-.015 3.3 0 .315.225.69.825.57A12.02 12.02 0 0024 12c0-6.63-5.37-12-12-12z"/>
-          </svg>
-          <span class="github-star-text" data-i18n="app.githubStar">⭐ Star</span>
-        </a>
-        <div class="auth-status" id="auth-status-badge">
-          <span class="status-dot disconnected"></span>
-          <span id="auth-status-text" data-i18n="app.authChecking">در حال بررسی...</span>
-        </div>
+      <div class="status-pill-group">
+        <span class="status-pill" id="header-status-pill" data-i18n="app.statusIdle">آماده</span>
       </div>
     </header>
 
-    <!-- Navigation Tabs -->
-    <nav class="nav-tabs">
-      <button class="tab-btn active" data-tab="tab-upload">
-        <svg class="tab-svg" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2">
-          <path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"></path>
-          <polyline points="14 2 14 8 20 8"></polyline>
-          <line x1="16" y1="13" x2="8" y2="13"></line>
-          <line x1="16" y1="17" x2="8" y2="17"></line>
-          <polyline points="10 9 9 9 8 9"></polyline>
-        </svg>
-        <span data-i18n="tabs.upload">بارگذاری رزومه</span>
-      </button>
-      <button class="tab-btn" data-tab="tab-sync">
-        <svg class="tab-svg" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2">
-          <polyline points="23 4 23 10 17 10"></polyline>
-          <polyline points="1 20 1 14 7 14"></polyline>
-          <path d="M3.51 9a9 9 0 0114.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0020.49 15"></path>
-        </svg>
-        <span data-i18n="tabs.sync">تطبیق و همگام‌سازی</span>
-      </button>
-      <button class="tab-btn" data-tab="tab-settings">
-        <svg class="tab-svg" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2">
-          <circle cx="12" cy="12" r="3"></circle>
-          <path d="M19.4 15a1.65 1.65 0 00.33 1.82l.06.06a2 2 0 010 2.83 2 2 0 01-2.83 0l-.06-.06a1.65 1.65 0 00-1.82-.33 1.65 1.65 0 00-1 1.51V21a2 2 0 01-2 2 2 2 0 01-2-2v-.09A1.65 1.65 0 009 19.4a1.65 1.65 0 00-1.82.33l-.06.06a2 2 0 01-2.83 0 2 2 0 010-2.83l.06-.06a1.65 1.65 0 00.33-1.82 1.65 1.65 0 00-1.51-1H3a2 2 0 01-2-2 2 2 0 012-2h.09A1.65 1.65 0 004.6 9a1.65 1.65 0 00-.33-1.82l-.06-.06a2 2 0 010-2.83 2 2 0 012.83 0l.06.06a1.65 1.65 0 001.82.33H9a1.65 1.65 0 001-1.51V3a2 2 0 012-2 2 2 0 012 2v.09a1.65 1.65 0 001 1.51 1.65 1.65 0 001.82-.33l.06-.06a2 2 0 012.83 0 2 2 0 010 2.83l-.06.06a1.65 1.65 0 00-.33 1.82V9a1.65 1.65 0 001.51 1H21a2 2 0 012 2 2 2 0 01-2 2h-.09a1.65 1.65 0 00-1.51 1z"></path>
-        </svg>
-        <span data-i18n="tabs.settings">تنظیمات</span>
-      </button>
+    <!-- Hidden PDF file input -->
+    <input type="file" id="app-pdf-input" accept="application/pdf" class="file-input-hidden">
+
+    <!-- MODE A: First-Run Wizard Locked Step Strip -->
+    <nav class="wizard-step-strip hidden" id="wizard-step-strip">
+      <div class="step-strip-item active" data-step="1" id="step-nav-1" data-i18n="wizard.step1">۱. اتصال</div>
+      <div class="step-strip-arrow">‹</div>
+      <div class="step-strip-item" data-step="2" id="step-nav-2" data-i18n="wizard.step2">۲. افزودن رزومه</div>
+      <div class="step-strip-arrow">‹</div>
+      <div class="step-strip-item" data-step="3" id="step-nav-3" data-i18n="wizard.step3">۳. بازبینی</div>
+      <div class="step-strip-arrow">‹</div>
+      <div class="step-strip-item" data-step="4" id="step-nav-4" data-i18n="wizard.step4">۴. تایید نهایی</div>
+      <div class="step-strip-arrow">‹</div>
+      <div class="step-strip-item" data-step="5" id="step-nav-5" data-i18n="wizard.step5">۵. پایان</div>
     </nav>
 
-    <!-- Main Content Area -->
-    <main class="content-area">
-      <!-- TAB 1: Upload & Parse PDF -->
-      <section id="tab-upload" class="tab-content active">
-        <div class="upload-dropzone" id="dropzone">
-          <input type="file" id="pdf-input" accept="application/pdf" class="file-input">
-          <div class="dropzone-inner">
-            <div class="upload-icon-box">
-              <svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="2">
-                <path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"></path>
-                <polyline points="17 8 12 3 7 8"></polyline>
-                <line x1="12" y1="3" x2="12" y2="15"></line>
-              </svg>
-            </div>
-            <h3 data-i18n="upload.dropzoneTitle">انتخاب فایل رزومه (PDF)</h3>
-            <p data-i18n="upload.dropzoneHint">فایل رزومه انگلیسی یا فارسی خود را بکشید و در این قسمت رها کنید</p>
-            <button class="btn btn-outline" id="browse-btn" data-i18n="upload.browseBtn">انتخاب فایل از سیستم</button>
-          </div>
-        </div>
+    <!-- MODE B: Steady-State Freely Switchable Tab Bar -->
+    <nav class="app-nav-bar" id="app-nav-bar">
+      <button class="nav-tab active" data-tab="tab-ledger" data-i18n="nav.ledger">دفتر فیلدها</button>
+      <button class="nav-tab" data-tab="tab-diff" data-i18n="nav.diff">مقایسه فیلدها</button>
+      <button class="nav-tab" data-tab="tab-wizard" data-i18n="nav.wizard">راه‌اندازی مجدد</button>
+      <button class="nav-tab" data-tab="tab-account" data-i18n="nav.account">حساب و اتصال</button>
+      <button class="nav-tab" data-tab="tab-ai" data-i18n="nav.ai">موتور هوش مصنوعی</button>
+      <button class="nav-tab" data-tab="tab-about" data-i18n="nav.about">درباره</button>
+    </nav>
 
-        <div id="file-info" class="file-info hidden">
-          <div class="file-card">
-            <div class="file-card-details">
-              <span class="file-badge">PDF</span>
-              <div>
-                <span class="file-name" id="selected-file-name">resume.pdf</span>
-                <span class="file-size" id="selected-file-size">1.2 MB</span>
-              </div>
-            </div>
-            <button class="btn-icon" id="clear-file-btn" data-i18n-title="upload.clearFileTooltip">✕</button>
-          </div>
-
-          <div class="ai-banner">
-            <div class="ai-banner-content">
-              <span class="ai-icon">✨</span>
-              <div>
-                <strong data-i18n="upload.aiBannerTitle">پردازش و تحلیل ساختار با Gemini AI</strong>
-                <p data-i18n="upload.aiBannerDesc">استخراج خودکار، ساختاریافته و استانداردسازی شده برای جاب‌ویژن</p>
-              </div>
-            </div>
-            <button class="btn btn-sm btn-secondary" id="ai-reparse-btn" data-i18n="upload.aiReparseBtn">تحلیل مجدد با AI</button>
-          </div>
-        </div>
-
-        <!-- Extraction Preview -->
-        <div id="parsed-data-section" class="parsed-section hidden">
-          <div class="section-header">
-            <h4 data-i18n="upload.parsedTitle">پیش‌نمایش اطلاعات استخراج شده</h4>
-            <span class="badge badge-light" id="parsed-fields-count">0 فیلد شناسایی شد</span>
-          </div>
-
-          <div class="accordion">
-            <!-- Personal Info -->
-            <div class="accordion-item">
-              <button class="accordion-header">
-                <span data-i18n="upload.accordionAbout">👤 درباره من و اطلاعات فردی</span>
-                <span class="chevron">▼</span>
-              </button>
-              <div class="accordion-body">
-                <div class="form-group">
-                  <label data-i18n="upload.labelFullName">نام و نام خانوادگی:</label>
-                  <input type="text" id="pdf-fullname" class="input-field" data-i18n-placeholder="upload.placeholderFullName">
-                </div>
-                <div class="form-group">
-                  <label data-i18n="upload.labelJobTitle">عنوان شغلی:</label>
-                  <input type="text" id="pdf-jobtitle" class="input-field" data-i18n-placeholder="upload.placeholderJobTitle">
-                </div>
-                <div class="form-group">
-                  <div class="label-with-action">
-                    <label data-i18n="upload.labelAboutMe">درباره من (خلاصه رزومه):</label>
-                    <button type="button" class="btn-text-action" id="ai-improve-aboutme-btn" data-i18n="upload.aiImproveAboutBtn">✨ بازنویسی با AI</button>
-                  </div>
-                  <textarea id="pdf-aboutme" class="textarea-field" rows="4" data-i18n-placeholder="upload.placeholderAboutMe"></textarea>
-                </div>
-              </div>
-            </div>
-
-            <!-- Work Experiences -->
-            <div class="accordion-item">
-              <button class="accordion-header">
-                <span id="accordion-exp-title">💼 سوابق شغلی (<span id="count-exp">0</span>)</span>
-                <span class="chevron">▼</span>
-              </button>
-              <div class="accordion-body" id="pdf-experiences-container">
-                <!-- Dynamically populated -->
-              </div>
-            </div>
-
-            <!-- Education -->
-            <div class="accordion-item">
-              <button class="accordion-header">
-                <span id="accordion-edu-title">🎓 سوابق تحصیلی (<span id="count-edu">0</span>)</span>
-                <span class="chevron">▼</span>
-              </button>
-              <div class="accordion-body" id="pdf-education-container">
-                <!-- Dynamically populated -->
-              </div>
-            </div>
-
-            <!-- Skills -->
-            <div class="accordion-item">
-              <button class="accordion-header">
-                <span id="accordion-skills-title">⚡ مهارت‌ها و نرم‌افزارها (<span id="count-skills">0</span>)</span>
-                <span class="chevron">▼</span>
-              </button>
-              <div class="accordion-body">
-                <div class="skills-tags-container" id="pdf-skills-container"></div>
-                <div class="add-skill-row">
-                  <input type="text" id="new-skill-input" class="input-field-sm" data-i18n-placeholder="upload.placeholderNewSkill">
-                  <button class="btn btn-sm btn-secondary" id="add-skill-btn" data-i18n="upload.addSkillBtn">افزودن</button>
-                  <button type="button" class="btn btn-sm btn-secondary" id="ai-suggest-skills-btn" data-i18n="upload.aiSuggestSkillsBtn">✨ پیشنهاد مهارت‌ها با AI</button>
-                </div>
-              </div>
-            </div>
-          </div>
-
-          <div class="action-bar">
-            <button class="btn btn-primary btn-block" id="go-to-sync-btn" data-i18n="upload.goToSyncBtn">
-              مرحله بعد: بررسی تفاوت‌ها و همگام‌سازی ➔
-            </button>
-          </div>
-        </div>
-      </section>
-
-      <!-- TAB 2: Sync & Diff -->
-      <section id="tab-sync" class="tab-content">
-        <div class="sync-top-banner">
-          <div>
-            <h3 data-i18n="sync.title">همگام‌سازی رزومه با جاب‌ویژن</h3>
-            <p data-i18n="sync.subtitle">مقایسه وضعیت فعلی جاب‌ویژن با فیلدهای استخراج‌شده از رزومه</p>
-          </div>
-          <button class="btn btn-sm btn-secondary" id="refresh-jv-btn" data-i18n="sync.refreshJvBtn">🔄 بارگذاری مجدد از جاب‌ویژن</button>
-        </div>
-
-        <div class="diff-summary-cards">
-          <div class="diff-card">
-            <span class="diff-num" id="diff-count-exp">0</span>
-            <span class="diff-label" data-i18n="sync.labelExp">سوابق شغلی</span>
-          </div>
-          <div class="diff-card">
-            <span class="diff-num" id="diff-count-edu">0</span>
-            <span class="diff-label" data-i18n="sync.labelEdu">سوابق تحصیلی</span>
-          </div>
-          <div class="diff-card">
-            <span class="diff-num" id="diff-count-skills">0</span>
-            <span class="diff-label" data-i18n="sync.labelSkills">مهارت‌های جدید</span>
-          </div>
-        </div>
-
-        <!-- Granular Sync Sections -->
-        <div class="sync-sections-list">
-          <!-- About Me Section -->
-          <div class="sync-card">
-            <div class="sync-card-header">
-              <div class="sync-card-title">
-                <span class="icon">📝</span>
-                <div>
-                  <strong data-i18n="sync.sectionAboutTitle">درباره من (About Me)</strong>
-                  <span class="status-hint" id="sync-hint-aboutme" data-i18n="sync.statusReady">آماده بررسی</span>
-                </div>
-              </div>
-              <button class="btn btn-sm btn-outline-primary sync-section-btn" data-section="aboutme" data-i18n="sync.syncThisSection">همگام‌سازی این بخش</button>
-            </div>
-            <div class="diff-comparison" id="diff-box-aboutme">
-              <div class="diff-column current">
-                <div class="column-title" data-i18n="sync.jvCurrentLabel">در جاب‌ویژن فعلی:</div>
-                <div class="column-content" id="jv-current-aboutme">-</div>
-              </div>
-              <div class="diff-column target">
-                <div class="column-title" data-i18n="sync.pdfTargetLabel">از فایل رزومه:</div>
-                <div class="column-content" id="pdf-target-aboutme">-</div>
-              </div>
-            </div>
-          </div>
-
-          <!-- Experience Section -->
-          <div class="sync-card">
-            <div class="sync-card-header">
-              <div class="sync-card-title">
-                <span class="icon">💼</span>
-                <div>
-                  <strong data-i18n="sync.sectionExpTitle">سوابق شغلی (Work Experiences)</strong>
-                  <span class="status-hint" id="sync-hint-exp" data-i18n="sync.statusReady">آماده بررسی</span>
-                </div>
-              </div>
-              <button class="btn btn-sm btn-outline-primary sync-section-btn" data-section="experience" data-i18n="sync.syncThisSection">همگام‌سازی این بخش</button>
-            </div>
-            <div class="diff-list" id="diff-box-exp">
-              <!-- Dynamically populated -->
-            </div>
-          </div>
-
-          <!-- Education Section -->
-          <div class="sync-card">
-            <div class="sync-card-header">
-              <div class="sync-card-title">
-                <span class="icon">🎓</span>
-                <div>
-                  <strong data-i18n="sync.sectionEduTitle">سوابق تحصیلی (Education)</strong>
-                  <span class="status-hint" id="sync-hint-edu" data-i18n="sync.statusReady">آماده بررسی</span>
-                </div>
-              </div>
-              <button class="btn btn-sm btn-outline-primary sync-section-btn" data-section="education" data-i18n="sync.syncThisSection">همگام‌سازی این بخش</button>
-            </div>
-            <div class="diff-list" id="diff-box-edu">
-              <!-- Dynamically populated -->
-            </div>
-          </div>
-
-          <!-- Skills Section -->
-          <div class="sync-card">
-            <div class="sync-card-header">
-              <div class="sync-card-title">
-                <span class="icon">⚡</span>
-                <div>
-                  <strong data-i18n="sync.sectionSkillsTitle">مهارت‌ها (Skills)</strong>
-                  <span class="status-hint" id="sync-hint-skills" data-i18n="sync.statusReady">آماده بررسی</span>
-                </div>
-              </div>
-              <button class="btn btn-sm btn-outline-primary sync-section-btn" data-section="skills" data-i18n="sync.syncThisSection">همگام‌سازی این بخش</button>
-            </div>
-            <div class="diff-list" id="diff-box-skills">
-              <!-- Dynamically populated -->
-            </div>
-          </div>
-        </div>
-
-        <!-- Full Sync Action Bar -->
-        <div class="action-bar sticky-bottom">
-          <button class="btn btn-primary btn-block" id="sync-all-btn" data-i18n="sync.syncAllBtn">
-            ⚡ همگام‌سازی یکپارچه تمام بخش‌ها (Sync All)
+    <!-- Main Scrollable Tab Panels -->
+    <main class="app-content">
+      <!-- ==========================================================
+           TAB 1: Field Ledger (Ongoing View)
+           ========================================================== -->
+      <section id="tab-ledger" class="tab-panel active">
+        <!-- Top Action Bar -->
+        <div class="panel-action-bar">
+          <button class="btn btn-paper btn-sm" id="btn-toggle-expand-all" data-i18n="ledger.reviewAll">بازبینی همه فیلدها</button>
+          <button class="btn btn-cobalt" id="btn-sync-now">
+            <span class="btn-spinner hidden" id="sync-spinner"></span>
+            <span class="btn-label" id="sync-label" data-i18n="ledger.syncNow">شروع همگام‌سازی</span>
           </button>
         </div>
+
+        <!-- Document summary strip -->
+        <div class="doc-summary-strip" id="doc-summary-strip">
+          <div class="doc-meta-info">
+            <span class="doc-badge font-mono" data-i18n="ledger.pdfBadge">PDF</span>
+            <span class="doc-name font-latin" id="ledger-doc-name">Resume.pdf</span>
+            <span class="doc-time font-mono" id="ledger-doc-time" data-i18n="ledger.readyToSync">آماده برای همگام‌سازی</span>
+          </div>
+          <button class="btn btn-paper btn-sm" id="btn-change-pdf" data-i18n="ledger.changePdf">تغییر رزومه</button>
+        </div>
+
+        <!-- Ledger Rows -->
+        <div class="ledger-card">
+          <!-- Row: NAME -->
+          <div class="ledger-row" id="row-name">
+            <div class="row-tag" data-i18n="ledger.tagName">نام</div>
+            <div class="row-content">
+              <span class="row-val font-latin" id="val-name" dir="auto">—</span>
+              <div class="match-ink-line"></div>
+            </div>
+            <div class="row-status font-mono" id="status-name">—</div>
+          </div>
+
+          <!-- Row: TITLE -->
+          <div class="ledger-row" id="row-title">
+            <div class="row-tag" data-i18n="ledger.tagTitle">عنوان</div>
+            <div class="row-content">
+              <span class="row-val font-latin" id="val-title" dir="auto">—</span>
+              <div class="match-ink-line"></div>
+            </div>
+            <div class="row-status font-mono" id="status-title">—</div>
+          </div>
+
+          <!-- Row: ABOUT -->
+          <div class="ledger-row" id="row-about">
+            <div class="row-tag" data-i18n="ledger.tagAbout">درباره</div>
+            <div class="row-content">
+              <span class="row-val val-multiline" id="val-about" dir="auto">—</span>
+              <div class="match-ink-line"></div>
+            </div>
+            <div class="row-status font-mono" id="status-about">—</div>
+          </div>
+
+          <!-- Row: SKILLS (Expandable tag list) -->
+          <div class="ledger-row expandable-row" id="row-skills">
+            <div class="row-main">
+              <div class="row-tag" data-i18n="ledger.tagSkills">مهارت‌ها</div>
+              <div class="row-content">
+                <span class="row-val" id="val-skills-summary">۰ مهارت ▾</span>
+                <div class="match-ink-line"></div>
+              </div>
+              <div class="row-status font-mono" id="status-skills">—</div>
+            </div>
+            <div class="row-expanded-panel" id="skills-expanded-panel">
+              <div class="skills-tag-wrap" id="skills-tag-wrap"></div>
+              <div class="inline-add-row">
+                <input type="text" id="new-skill-input" class="input-inline font-latin" placeholder="مهارت فنی را وارد کنید…" data-i18n-placeholder="ledger.addSkillPlaceholder">
+                <button class="btn btn-paper btn-sm" id="btn-add-skill" data-i18n="ledger.addBtn">افزودن</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Row: EXPERIENCE (Expandable multi-role list) -->
+          <div class="ledger-row expandable-row" id="row-exp">
+            <div class="row-main">
+              <div class="row-tag" data-i18n="ledger.tagExp">سابقه</div>
+              <div class="row-content">
+                <span class="row-val" id="val-exp-summary">۰ سابقه ▾</span>
+                <div class="match-ink-line"></div>
+              </div>
+              <div class="row-status font-mono" id="status-exp">—</div>
+            </div>
+            <div class="row-expanded-panel" id="exp-expanded-panel"></div>
+          </div>
+
+          <!-- Row: EDUCATION (Expandable multi-degree list) -->
+          <div class="ledger-row expandable-row" id="row-edu">
+            <div class="row-main">
+              <div class="row-tag" data-i18n="ledger.tagEdu">تحصیلات</div>
+              <div class="row-content">
+                <span class="row-val" id="val-edu-summary">۰ مقطع ▾</span>
+                <div class="match-ink-line"></div>
+              </div>
+              <div class="row-status font-mono" id="status-edu">—</div>
+            </div>
+            <div class="row-expanded-panel" id="edu-expanded-panel"></div>
+          </div>
+        </div>
       </section>
 
-      <!-- TAB 3: Settings -->
-      <section id="tab-settings" class="tab-content">
-        <!-- App Language Setting -->
-        <div class="settings-group">
-          <div class="settings-group-header">
-            <div>
-              <h3 data-i18n="settings.extractionTitle">تنظیمات زبان و استخراج</h3>
+      <!-- ==========================================================
+           TAB 2: Field Mapping & Diff View
+           ========================================================== -->
+      <section id="tab-diff" class="tab-panel">
+        <div class="panel-header-text">
+          <h2 class="panel-title" data-i18n="diff.title">مقایسه فیلدها</h2>
+          <p class="panel-subtitle" data-i18n="diff.subtitle">نمایش تطبیق فیلدهای استخراج‌شده از رزومه با مقادیر فعلی جاب‌ویژن</p>
+        </div>
+
+        <div class="diff-ledger-card">
+          <div class="diff-ledger-header">
+            <div class="col-tag" data-i18n="diff.colField">فیلد</div>
+            <div class="col-pdf" data-i18n="diff.colPdf">استخراج از رزومه PDF</div>
+            <div class="col-arrow">←</div>
+            <div class="col-profile" data-i18n="diff.colJv">وضعیت فعلی جاب‌ویژن</div>
+            <div class="col-action" data-i18n="diff.colStatus">وضعیت</div>
+          </div>
+          <div class="diff-ledger-body" id="diff-table-body"></div>
+        </div>
+      </section>
+
+      <!-- ==========================================================
+           TAB 3: Onboarding Wizard (5 Steps)
+           ========================================================== -->
+      <section id="tab-wizard" class="tab-panel">
+        <!-- Step 1: Connect -->
+        <div class="wizard-step" id="wiz-step-1">
+          <div class="card">
+            <div class="step-num-tag font-mono">مرحله ۱ از ۵</div>
+            <h3 class="step-title" data-i18n="wizard.step1Title">اتصال به حساب جاب‌ویژن</h3>
+            <p class="step-desc" data-i18n="wizard.step1Desc">نشست فعال شما در سایت جاب‌ویژن به صورت خودکار از طریق تب مرورگر شناسایی می‌شود.</p>
+
+            <div class="connection-box" id="wiz-connection-box">
+              <div class="box-dot" id="wiz-conn-dot"></div>
+              <div class="box-text" id="wiz-conn-text">در حال بررسی تب جاب‌ویژن…</div>
+            </div>
+
+            <div class="wizard-action-row">
+              <button class="btn btn-paper" id="btn-wiz-step1-check" data-i18n="wizard.step1Btn">بررسی مجدد تب جاب‌ویژن</button>
+              <button class="btn btn-cobalt" id="btn-wiz-step1-next" data-i18n="wizard.step1Next">ادامه به مرحله رزومه ➔</button>
             </div>
           </div>
-          <div class="form-group">
-            <label data-i18n="settings.labelAppLang">زبان رابط کاربری افزونه:</label>
-            <select id="app-lang-select" class="select-field">
-              <option value="fa" data-i18n="settings.langFa">فارسی (Persian)</option>
-              <option value="en" data-i18n="settings.langEn">English (انگلیسی)</option>
-            </select>
-          </div>
-          <div class="form-group">
-            <label data-i18n="settings.labelResumeLang">زبان پیش‌فرض رزومه:</label>
-            <select id="resume-lang" class="select-field">
-              <option value="auto" data-i18n="settings.langAuto">تشخیص خودکار (فارسی / انگلیسی)</option>
-              <option value="fa">فارسی</option>
-              <option value="en">English</option>
-            </select>
-          </div>
-          <div class="form-group">
-            <label data-i18n="settings.labelDateStrategy">استراتژی تبدیل تاریخ:</label>
-            <select id="date-strategy" class="select-field">
-              <option value="auto" data-i18n="settings.dateAuto">تبدیل خودکار میلادی به شمسی و برعکس</option>
-              <option value="exact" data-i18n="settings.dateExact">حفظ فرمت موجود در فایل</option>
-            </select>
-          </div>
         </div>
 
-        <!-- Gemini AI Settings -->
-        <div class="settings-group">
-          <div class="settings-group-header">
-            <div>
-              <h3 data-i18n="settings.aiHeaderTitle">هوش مصنوعی Google Gemini</h3>
-              <p class="settings-desc" data-i18n="settings.aiHeaderDesc">استخراج هوشمند، تحلیل دقیق‌تر و بازنویسی حرفه‌ای رزومه</p>
+        <!-- Step 2: Add Resume -->
+        <div class="wizard-step hidden" id="wiz-step-2">
+          <div class="card">
+            <div class="step-num-tag font-mono">مرحله ۲ از ۵</div>
+            <h3 class="step-title" data-i18n="wizard.step2Title">افزودن فایل رزومه</h3>
+            <p class="step-desc" data-i18n="wizard.step2Desc">فایل PDF رزومه خود (فارسی یا انگلیسی) را اضافه کنید تا فیلدهای آن توسط هوش مصنوعی استخراج شوند.</p>
+
+            <div class="upload-dropzone" id="wiz-dropzone">
+              <svg viewBox="0 0 40 40" width="36" height="36" fill="none" stroke="currentColor" stroke-width="1.5">
+                <path d="M12 6h11l7 7v21H12V6z"/>
+                <polyline points="23 6 23 13 30 13"/>
+                <line x1="16" y1="18" x2="24" y2="18"/>
+                <line x1="16" y1="23" x2="24" y2="23"/>
+              </svg>
+              <p class="dropzone-text" data-i18n="wizard.step2Drop">فایل PDF رزومه را اینجا رها کنید یا کلیک نمایید</p>
+              <button class="btn btn-paper" id="btn-wiz-browse" data-i18n="wizard.step2Browse">انتخاب فایل PDF</button>
             </div>
-            <span class="badge badge-light" id="ai-status-badge" data-i18n="settings.aiStatusInactive">غیرفعال</span>
+
+            <div class="wizard-action-row">
+              <button class="btn btn-paper" id="btn-wiz-step2-back">بازگشت</button>
+              <button class="btn btn-cobalt hidden" id="btn-wiz-step2-next" data-i18n="wizard.step2Next">بازبینی فیلدهای استخراج‌شده ➔</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Step 3: Review & Edit -->
+        <div class="wizard-step hidden" id="wiz-step-3">
+          <div class="card">
+            <div class="step-num-tag font-mono">مرحله ۳ از ۵</div>
+            <h3 class="step-title" data-i18n="wizard.step3Title">بازبینی و ویرایش فیلدها</h3>
+            <p class="step-desc" data-i18n="wizard.step3Desc">تمامی سوابق و فیلدها را پیش از اعمال بررسی کنید. در صورت نیاز می‌توانید آنها را ویرایش کنید.</p>
+
+            <!-- Group A: Basics -->
+            <div class="review-group">
+              <div class="review-group-title">مشخصات فردی و عنوان شغلی</div>
+              <div class="form-grid">
+                <div class="form-group">
+                  <label>نام و نام خانوادگی</label>
+                  <input type="text" id="wiz-rev-name" class="input-field" dir="auto">
+                </div>
+                <div class="form-group">
+                  <label>عنوان شغلی</label>
+                  <input type="text" id="wiz-rev-title" class="input-field" dir="auto">
+                </div>
+              </div>
+              <div class="form-group">
+                <label>درباره من (خلاصه رزومه)</label>
+                <textarea id="wiz-rev-about" class="textarea-field" rows="3" dir="auto"></textarea>
+              </div>
+            </div>
+
+            <!-- Group B: Skills -->
+            <div class="review-group">
+              <div class="review-group-title">مهارت‌های فنی</div>
+              <div class="skills-tag-wrap" id="wiz-rev-skills-wrap"></div>
+            </div>
+
+            <!-- Group C: Experience -->
+            <div class="review-group">
+              <div class="review-group-title">سوابق شغلی (<span id="wiz-rev-exp-count">0</span>)</div>
+              <div class="itemized-list" id="wiz-rev-exp-list"></div>
+            </div>
+
+            <!-- Group D: Education -->
+            <div class="review-group">
+              <div class="review-group-title">سوابق تحصیلی (<span id="wiz-rev-edu-count">0</span>)</div>
+              <div class="itemized-list" id="wiz-rev-edu-list"></div>
+            </div>
+
+            <div class="wizard-action-row">
+              <button class="btn btn-paper" id="btn-wiz-step3-back">بازگشت</button>
+              <button class="btn btn-cobalt" id="btn-wiz-step3-next" data-i18n="wizard.step3Next">ادامه به تایید نهایی ➔</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Step 4: Confirm -->
+        <div class="wizard-step hidden" id="wiz-step-4">
+          <div class="card">
+            <div class="step-num-tag font-mono">مرحله ۴ از ۵</div>
+            <h3 class="step-title" data-i18n="wizard.step4Title">تایید نهایی و همگام‌سازی</h3>
+            <p class="step-desc" data-i18n="wizard.step4Desc">خلاصه فیلدهای تاییدشده در زیر نمایش داده شده است. با زدن دکمه زیر، اطلاعات در جاب‌ویژن ذخیره می‌شود.</p>
+
+            <div class="summary-box">
+              <div class="summary-item"><span>نام و عنوان شغلی:</span> <strong id="wiz-conf-name-title" class="font-latin">—</strong></div>
+              <div class="summary-item"><span>درباره من:</span> <strong>تایید شد ✓</strong></div>
+              <div class="summary-item"><span>مهارت‌های فنی:</span> <strong id="wiz-conf-skills-count">۰ مهارت</strong></div>
+              <div class="summary-item"><span>سوابق شغلی:</span> <strong id="wiz-conf-exp-count">۰ سابقه</strong></div>
+              <div class="summary-item"><span>سوابق تحصیلی:</span> <strong id="wiz-conf-edu-count">۰ مقطع</strong></div>
+            </div>
+
+            <div class="wizard-action-row">
+              <button class="btn btn-paper" id="btn-wiz-step4-back">بازگشت و ویرایش</button>
+              <button class="btn btn-cobalt" id="btn-wiz-step4-apply" data-i18n="wizard.step4Apply">اعمال فیلدها در جاب‌ویژن</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Step 5: Done -->
+        <div class="wizard-step hidden" id="wiz-step-5">
+          <div class="card text-center">
+            <div class="stamp-icon">✓</div>
+            <h3 class="step-title" data-i18n="wizard.step5Title">همگام‌سازی با موفقیت انجام شد</h3>
+            <p class="step-desc" data-i18n="wizard.step5Desc">تمامی فیلدهای تاییدشده در پروفایل جاب‌ویژن شما ثبت گردید.</p>
+
+            <div class="wizard-action-row justify-center">
+              <button class="btn btn-cobalt" id="btn-wiz-step5-done" data-i18n="wizard.step5ToLedger">ورود به دفتر فیلدها ➔</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==========================================================
+           TAB 4: Account & Connection
+           ========================================================== -->
+      <section id="tab-account" class="tab-panel">
+        <div class="panel-header-text">
+          <h2 class="panel-title" data-i18n="account.title">حساب و اتصال</h2>
+          <p class="panel-subtitle" data-i18n="account.subtitle">تنظیمات نشست و توکن دسترسی وب‌سرویس جاب‌ویژن</p>
+        </div>
+
+        <div class="card">
+          <div class="form-group">
+            <label data-i18n="account.tokenLabel">توکن دسترسی (Bearer Token)</label>
+            <textarea id="app-token-input" class="textarea-field font-mono" rows="3" placeholder="Bearer eyJhbGci..."></textarea>
+            <p class="field-hint">توکن به صورت خودکار از تب فعال جاب‌ویژن شناسایی و ثبت می‌گردد.</p>
+          </div>
+          <div class="action-btn-group">
+            <button class="btn btn-paper" id="btn-autodetect-token" data-i18n="account.autoDetectBtn">تشخیص خودکار از تب جاب‌ویژن</button>
+            <button class="btn btn-cobalt" id="btn-save-token" data-i18n="account.saveBtn">ذخیره اتصال</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==========================================================
+           TAB 5: Gemini AI Engine
+           ========================================================== -->
+      <section id="tab-ai" class="tab-panel">
+        <div class="panel-header-text">
+          <h2 class="panel-title" data-i18n="ai.title">موتور هوش مصنوعی</h2>
+          <p class="panel-subtitle" data-i18n="ai.subtitle">پیکربندی Google Gemini Flash برای درک ساختار رزومه</p>
+        </div>
+
+        <div class="card">
+          <div class="form-group">
+            <label data-i18n="ai.keyLabel">کلید دسترسی Gemini API</label>
+            <input type="password" id="app-gemini-key" class="input-field font-mono" placeholder="AIzaSy...">
+            <p class="field-hint">کلید رایگان را از <a href="https://aistudio.google.com/app/apikey" target="_blank" class="link-inline">Google AI Studio</a> دریافت کنید.</p>
           </div>
 
           <div class="form-group">
-            <label data-i18n="settings.labelGeminiKey">کلید دسترسی هوش مصنوعی (Gemini API Key):</label>
-            <input type="password" id="gemini-key-input" class="input-field font-mono" data-i18n-placeholder="settings.placeholderGeminiKey">
-            <small class="form-hint">
-              <span data-i18n="settings.geminiKeyHint">کلید رایگان خود را از Google AI Studio دریافت کنید.</span>
-              (<a href="https://aistudio.google.com/app/apikey" target="_blank" class="link">Google AI Studio</a>)
-            </small>
-          </div>
-
-          <div class="form-group">
-            <label data-i18n="settings.labelGeminiModel">مدل هوش مصنوعی (Gemini Model):</label>
-            <select id="gemini-model-select" class="select-field">
-              <option value="gemini-3.6-flash" selected data-i18n="settings.modelFlash36">Gemini 3.6 Flash (سریع، دقیق و پیشنهادی)</option>
-              <option value="gemini-2.0-flash" data-i18n="settings.modelFlash20">Gemini 2.0 Flash</option>
-              <option value="gemini-1.5-flash" data-i18n="settings.modelFlash15">Gemini 1.5 Flash</option>
-              <option value="gemini-1.5-pro" data-i18n="settings.modelPro15">Gemini 1.5 Pro</option>
+            <label data-i18n="ai.modelLabel">مدل هوش مصنوعی</label>
+            <select id="app-gemini-model" class="select-field">
+              <option value="gemini-3.6-flash">Gemini 3.6 Flash (پیش‌فرض پیشنهادی)</option>
+              <option value="gemini-2.0-flash">Gemini 2.0 Flash</option>
+              <option value="gemini-1.5-flash">Gemini 1.5 Flash</option>
+              <option value="gemini-1.5-pro">Gemini 1.5 Pro</option>
             </select>
           </div>
 
-          <div class="btn-row">
-            <button class="btn btn-secondary" id="save-gemini-btn" data-i18n="settings.saveGeminiBtn">ذخیره و تست اتصال هوش مصنوعی</button>
+          <div class="action-btn-group">
+            <button class="btn btn-cobalt" id="btn-test-gemini" data-i18n="ai.testBtn">تست اتصال هوش مصنوعی</button>
           </div>
         </div>
+      </section>
 
-        <!-- JobVision Authentication Settings -->
-        <div class="settings-group">
-          <h3 data-i18n="settings.jvAuthTitle">اتصال به حساب جاب‌ویژن</h3>
-          <p class="settings-desc" data-i18n="settings.jvAuthDesc">توکن احراز هویت جاب‌ویژن به صورت خودکار از تب فعال خوانده می‌شود.</p>
-          
-          <div class="form-group">
-            <label data-i18n="settings.labelToken">توکن دسترسی کاربر (Bearer Token):</label>
-            <textarea id="token-input" class="textarea-field font-mono" rows="3" data-i18n-placeholder="settings.placeholderToken"></textarea>
-          </div>
-
-          <div class="btn-row">
-            <button class="btn btn-secondary" id="auto-detect-token-btn" data-i18n="settings.autoDetectTokenBtn">🔍 تشخیص خودکار از تب جاب‌ویژن</button>
-            <button class="btn btn-primary" id="save-token-btn" data-i18n="settings.saveTokenBtn">ذخیره و تست اتصال</button>
-          </div>
+      <!-- ==========================================================
+           TAB 6: About
+           ========================================================== -->
+      <section id="tab-about" class="tab-panel">
+        <div class="panel-header-text">
+          <h2 class="panel-title" data-i18n="about.title">درباره پروژه</h2>
+          <p class="panel-subtitle" data-i18n="about.subtitle">JobVision CV Sync Pro — ابزار رومیزی متن‌باز</p>
         </div>
 
-        <!-- About Project & Star Footer -->
-        <div class="settings-footer">
-          <p data-i18n="settings.footerNote">JobVision CV Sync Pro — پروژه متن‌باز تحت لایسنس MIT</p>
-          <a href="https://github.com/ssshojaei/jobvision-cv-sync" target="_blank" class="github-footer-link" data-i18n="settings.footerStarLink">
-            ⭐ حمایت با استار در گیتهاب (Star on GitHub)
-          </a>
+        <div class="card">
+          <p class="about-text" data-i18n="about.desc">ابزاری سبک، سریع و ایمن برای استخراج رزومه‌های فارسی و انگلیسی و همگام‌سازی فیلد به فیلد با پروفایل جاب‌ویژن.</p>
+          <div class="about-badges">
+            <span>مجوز: <strong>MIT</strong></span>
+            <span>معماری: <strong>Chrome Manifest V3</strong></span>
+          </div>
         </div>
       </section>
     </main>
 
-    <!-- Post-Sync GitHub Star Modal -->
-    <div id="github-star-modal" class="modal-overlay hidden">
-      <div class="star-modal-card">
-        <div class="star-icon-circle">⭐</div>
-        <h3 data-i18n="modal.starTitle">همگام‌سازی با موفقیت انجام شد! 🎉</h3>
-        <p data-i18n="modal.starDesc">اطلاعات رزومه شما مستقیماً در حساب کاربری جاب‌ویژن ذخیره شد. اگر این ابزار برایتان مفید بود، با دادن یک استار به پروژه در گیتهاب از ما حمایت کنید!</p>
-        <div class="modal-actions">
-          <a href="https://github.com/ssshojaei/jobvision-cv-sync" target="_blank" class="btn btn-github btn-block" id="modal-star-btn" data-i18n="modal.starBtn">
-            <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor">
-              <path d="M12 0C5.37 0 0 5.37 0 12c0 5.31 3.435 9.795 8.205 11.385.6.105.825-.255.825-.57 0-.285-.015-1.23-.015-2.235-3.015.555-3.795-.735-4.035-1.41-.135-.345-.72-1.41-1.23-1.695-.42-.225-1.02-.78-.015-.795.945-.015 1.62.87 1.845 1.23 1.08 1.815 2.805 1.305 3.495.99.105-.78.42-1.305.765-1.605-2.67-.3-5.46-1.335-5.46-5.925 0-1.305.465-2.385 1.23-3.225-.12-.3-.54-1.53.12-3.18 0 0 1.005-.315 3.3 1.23.96-.27 1.98-.405 3-.405s2.04.135 3 .405c2.295-1.56 3.3-1.23 3.3-1.23.66 1.65.24 2.88.12 3.18.765.84 1.23 1.905 1.23 3.225 0 4.605-2.805 5.625-5.475 5.925.435.375.81 1.095.81 2.22 0 1.605-.015 2.895-.015 3.3 0 .315.225.69.825.57A12.02 12.02 0 0024 12c0-6.63-5.37-12-12-12z"/>
-            </svg>
-            ⭐ ثبت استار در گیتهاب
-          </a>
-          <button class="btn btn-outline btn-block" id="modal-dismiss-btn" data-i18n="modal.dismissBtn">شاید بعداً</button>
-        </div>
-      </div>
-    </div>
-
-    <!-- Global Notification/Loading Overlay -->
-    <div id="loading-overlay" class="loading-overlay hidden">
-      <div class="spinner"></div>
-      <div id="loading-text" class="loading-text" data-i18n="common.loading">در حال پردازش...</div>
-    </div>
+    <!-- Footer: Single GitHub Star Link & Profile Link -->
+    <footer class="app-footer">
+      <a href="https://jobvision.ir/my-cv" target="_blank" class="footer-link" data-i18n="app.openProfile">
+        مشاهده پروفایل جاب‌ویژن ↗
+      </a>
+      <a href="https://github.com/ssshojaei/jobvision-cv-sync" target="_blank" class="footer-star-link" data-i18n="app.githubStar">
+        ⭐ ثبت استار در گیت‌هاب
+      </a>
+    </footer>
   </div>
 
   <!-- Scripts -->
