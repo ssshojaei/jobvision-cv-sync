@@ -31,19 +31,29 @@
     }
   },
   "background": {
-    "service_worker": "scripts/background.js"
+    "service_worker": "background/service-worker.js"
   },
   "content_scripts": [
     {
-      "matches": ["https://jobvision.ir/*", "https://*.jobvision.ir/*"],
-      "js": ["scripts/content.js"],
+      "matches": [
+        "https://jobvision.ir/*",
+        "https://*.jobvision.ir/*"
+      ],
+      "js": [
+        "content/content.js"
+      ],
       "run_at": "document_idle"
     }
   ],
   "web_accessible_resources": [
     {
-      "resources": ["lib/pdf.worker.min.js"],
-      "matches": ["https://jobvision.ir/*", "https://*.jobvision.ir/*"]
+      "resources": [
+        "lib/pdf.worker.min.js"
+      ],
+      "matches": [
+        "https://jobvision.ir/*",
+        "https://*.jobvision.ir/*"
+      ]
     }
   ]
 }
