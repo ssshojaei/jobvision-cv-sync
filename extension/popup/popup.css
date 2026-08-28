@@ -606,6 +606,35 @@ body {
   border-top: 1px solid var(--color-border);
 }
 
+.wizard-secondary-action-row {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-2);
+  margin-top: var(--space-3);
+  padding-top: var(--space-2);
+  border-top: 1px dashed rgba(0, 0, 0, 0.06);
+}
+
+.btn-link-subtle {
+  background: transparent;
+  border: none;
+  color: var(--color-cobalt);
+  font-size: 11px;
+  cursor: pointer;
+  padding: 4px 8px;
+  text-decoration: underline;
+  border-radius: var(--radius-tag);
+  transition: all var(--duration-fast) var(--ease-standard);
+  font-family: inherit;
+  text-align: center;
+}
+
+.btn-link-subtle:hover {
+  background-color: var(--color-paper);
+  color: var(--color-ink);
+}
+
 .review-group {
   margin-bottom: var(--space-4); /* 24px rhythm */
   padding-bottom: var(--space-3);

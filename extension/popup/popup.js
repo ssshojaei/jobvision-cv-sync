@@ -25,7 +25,8 @@ const API_BASE = 'https://candidateapi.jobvision.ir/api/v1';
 let appState = {
   token: '',
   geminiApiKey: '',
-  geminiModel: 'gemini-2.5-flash',
+  geminiModel: 'gemini-3.6-flash',
+  geminiApiVersion: 'v1beta',
   rawPdfText: '',
   fileName: '',
   jobVisionCv: null,
@@ -97,6 +98,7 @@ async function loadStateAndRestore() {
     'jv_token',
     'gemini_api_key',
     'gemini_model',
+    'gemini_api_version',
     'last_parsed_cv',
     'last_file_name',
     'last_sync_time',
@@ -115,10 +117,14 @@ async function loadStateAndRestore() {
     if (wizKeyInput) wizKeyInput.value = data.gemini_api_key;
     document.getElementById('app-gemini-key').value = data.gemini_api_key;
   }
+  if (data.gemini_api_version) {
+    appState.geminiApiVersion = data.gemini_api_version;
+  }
   if (data.gemini_model) {
-    if (data.gemini_model === 'gemini-3.6-flash') {
-      appState.geminiModel = 'gemini-2.5-flash';
-      await chrome.storage.local.set({ gemini_model: 'gemini-2.5-flash' });
+    if (data.gemini_model === 'gemini-2.0-flash' || data.gemini_model === 'gemini-2.0-flash-exp' || data.gemini_model === 'gemini-2.5-flash') {
+      appState.geminiModel = 'gemini-3.6-flash';
+      appState.geminiApiVersion = 'v1beta';
+      await chrome.storage.local.set({ gemini_model: 'gemini-3.6-flash', gemini_api_version: 'v1beta' });
     } else {
       appState.geminiModel = data.gemini_model;
     }
@@ -208,6 +214,9 @@ function setupEventListeners() {
   // Step 2: Gemini API Key Validation & Toggle
   const keyInput = document.getElementById('wiz-gemini-key-input');
   const revealBtn = document.getElementById('btn-toggle-key-mask');
+  const forceSaveBtn = document.getElementById('btn-wiz-step2-force-save');
+  const skipBtn = document.getElementById('btn-wiz-step2-skip');
+
   revealBtn.addEventListener('click', () => {
     const isPassword = keyInput.type === 'password';
     keyInput.type = isPassword ? 'text' : 'password';
@@ -218,7 +227,7 @@ function setupEventListeners() {
   document.getElementById('btn-wiz-step2-test-next').addEventListener('click', async () => {
     const key = keyInput.value.trim();
     if (!key) {
-      showGeminiValidationStatus(false, 'لطفاً کلید Gemini API را وارد کنید.');
+      showGeminiValidationStatus(false, 'لطفاً کلید Gemini API را وارد کنید یا روی «ادامه بدون هوش مصنوعی» کلیک نمایید.');
       return;
     }
 
@@ -226,20 +235,39 @@ function setupEventListeners() {
     nextBtn.disabled = true;
     nextBtn.textContent = 'در حال اعتبارسنجی…';
 
-    const isValid = await validateGeminiKey(key);
+    const result = await validateGeminiKey(key);
     nextBtn.disabled = false;
     nextBtn.textContent = i18n.t('wizard.step2TestAndNext');
 
-    if (isValid) {
+    if (result.isValid) {
       appState.geminiApiKey = key;
       await chrome.storage.local.set({ gemini_api_key: key });
       showGeminiValidationStatus(true, i18n.t('wizard.step2KeyValid'));
+      if (forceSaveBtn) forceSaveBtn.classList.add('hidden');
       await delay(500);
       goToWizardStep(3);
     } else {
-      showGeminiValidationStatus(false, i18n.t('wizard.step2KeyInvalid'));
+      showGeminiValidationStatus(false, result.error || i18n.t('wizard.step2KeyInvalid'));
+      if (forceSaveBtn) forceSaveBtn.classList.remove('hidden');
     }
   });
+
+  if (forceSaveBtn) {
+    forceSaveBtn.addEventListener('click', async () => {
+      const key = keyInput.value.trim();
+      if (key) {
+        appState.geminiApiKey = key;
+        await chrome.storage.local.set({ gemini_api_key: key });
+      }
+      goToWizardStep(3);
+    });
+  }
+
+  if (skipBtn) {
+    skipBtn.addEventListener('click', () => {
+      goToWizardStep(3);
+    });
+  }
 
   // Step 3: Upload Resume
   document.getElementById('btn-wiz-step3-back').addEventListener('click', () => goToWizardStep(2));
@@ -301,17 +329,17 @@ function setupEventListeners() {
     btn.disabled = true;
     btn.textContent = 'در حال تست…';
 
-    const ok = await validateGeminiKey(key, model);
+    const result = await validateGeminiKey(key, model);
     btn.disabled = false;
     btn.textContent = i18n.t('ai.testBtn');
 
-    if (ok) {
+    if (result.isValid) {
       appState.geminiApiKey = key;
-      appState.geminiModel = model;
-      await chrome.storage.local.set({ gemini_api_key: key, gemini_model: model });
-      alert('✅ اتصال به موتور هوش مصنوعی Gemini برقرار شد!');
+      appState.geminiModel = result.model || model;
+      await chrome.storage.local.set({ gemini_api_key: key, gemini_model: appState.geminiModel });
+      alert(`✅ اتصال به موتور هوش مصنوعی Gemini برقرار شد! (مدل: ${appState.geminiModel})`);
     } else {
-      alert('❌ خطا در تست هوش مصنوعی: کلید نامعتبر است.');
+      alert(`❌ خطا در تست هوش مصنوعی:\n${result.error || 'کلید نامعتبر است یا ارتباط برقرار نشد.'}`);
     }
   });
 
@@ -361,30 +389,71 @@ function showGeminiValidationStatus(isValid, msg) {
   statusEl.classList.remove('hidden');
 }
 
-async function validateGeminiKey(key, model = 'gemini-2.5-flash') {
-  const modelsToTry = [model, 'gemini-2.5-flash', 'gemini-2.0-flash', 'gemini-1.5-flash']
-    .filter((v, i, a) => a.indexOf(v) === i && v && v !== 'gemini-3.6-flash');
+function getGeminiRequestConfig(version, model, key) {
+  const cleanKey = (key || '').trim();
+  return {
+    url: `https://generativelanguage.googleapis.com/${version}/models/${model}:generateContent?key=${encodeURIComponent(cleanKey)}`,
+    headers: {
+      'Content-Type': 'application/json',
+      'x-goog-api-key': cleanKey
+    }
+  };
+}
 
-  for (const m of modelsToTry) {
+async function validateGeminiKey(key) {
+  if (!key) return { isValid: false, error: 'کلید وارد نشده است.' };
+
+  const endpointsToTry = [
+    { version: 'v1beta', model: 'gemini-3.6-flash' },
+    { version: 'v1', model: 'gemini-3.6-flash' },
+    { version: 'v1', model: 'gemini-1.5-flash' },
+    { version: 'v1beta', model: 'gemini-1.5-flash' },
+    { version: 'v1', model: 'gemini-1.5-pro' },
+    { version: 'v1beta', model: 'gemini-1.5-pro' }
+  ];
+
+  let lastError = '';
+
+  for (const ep of endpointsToTry) {
     try {
       const controller = new AbortController();
       const timeoutId = setTimeout(() => controller.abort(), 6000);
-      const url = `https://generativelanguage.googleapis.com/v1beta/models/${m}:generateContent?key=${key}`;
-      const res = await fetch(url, {
+      const reqConfig = getGeminiRequestConfig(ep.version, ep.model, key);
+      const res = await fetch(reqConfig.url, {
         method: 'POST',
         signal: controller.signal,
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ contents: [{ parts: [{ text: 'Respond with OK' }] }] })
+        headers: reqConfig.headers,
+        body: JSON.stringify({ contents: [{ parts: [{ text: 'Hello' }] }] })
       });
       clearTimeout(timeoutId);
+
       if (res.ok) {
-        appState.geminiModel = m;
-        await chrome.storage.local.set({ gemini_model: m });
-        return true;
+        appState.geminiModel = ep.model;
+        appState.geminiApiVersion = ep.version;
+        await chrome.storage.local.set({ gemini_model: ep.model, gemini_api_version: ep.version });
+        return { isValid: true, model: ep.model, version: ep.version };
+      } else {
+        const errorData = await res.json().catch(() => null);
+        const errMsg = errorData?.error?.message || '';
+        if (res.status === 403 || errMsg.toLowerCase().includes('location') || errMsg.toLowerCase().includes('country')) {
+          lastError = 'تحریم آی‌پی توسط گوگل (User Location Not Supported): لطفاً فیلترشکن / VPN خود را فعال کنید یا با دکمه زیر بدون هوش مصنوعی ادامه دهید.';
+          break;
+        } else if (res.status === 400 && (errMsg.includes('API key not valid') || errMsg.includes('API_KEY_INVALID'))) {
+          lastError = 'کلید API نامعتبر است. توجه: کلید Google AI Studio با عبارت AIzaSy یا AQ شروع می‌شود.';
+          break;
+        } else if (res.status === 404 || errMsg.toLowerCase().includes('not found') || errMsg.toLowerCase().includes('no longer available') || errMsg.toLowerCase().includes('deprecated')) {
+          // Model is deprecated or not available on this endpoint version; skip quietly to the next model
+          continue;
+        } else if (errMsg) {
+          lastError = `خطای گوگل (${res.status}): ${errMsg}`;
+        }
       }
-    } catch (e) { }
+    } catch (e) {
+      lastError = 'عدم دسترسی به سرورهای گوگل (قطع ارتباط یا مسدودی شبکه). لطفاً وضعیت VPN را بررسی کنید.';
+    }
   }
-  return false;
+
+  return { isValid: false, error: lastError || 'مدل‌های هوش مصنوعی فعال برای این کلید یافت نشد. می‌توانید با دکمه زیر بدون هوش مصنوعی ادامه دهید.' };
 }
 
 function populateReviewForm() {
@@ -635,18 +704,24 @@ Important Rules:
 Resume Text:
 ${fullText}`;
 
-    const modelsToTry = [appState.geminiModel || 'gemini-2.5-flash', 'gemini-2.5-flash', 'gemini-2.0-flash', 'gemini-1.5-flash']
-      .filter((v, i, a) => a.indexOf(v) === i && v && v !== 'gemini-3.6-flash');
+    const endpointsToTry = [
+      { version: appState.geminiApiVersion || 'v1beta', model: appState.geminiModel || 'gemini-3.6-flash' },
+      { version: 'v1beta', model: 'gemini-3.6-flash' },
+      { version: 'v1', model: 'gemini-3.6-flash' },
+      { version: 'v1', model: 'gemini-1.5-flash' },
+      { version: 'v1beta', model: 'gemini-1.5-flash' },
+      { version: 'v1', model: 'gemini-1.5-pro' }
+    ];
 
-    for (const currentModel of modelsToTry) {
+    for (const ep of endpointsToTry) {
       try {
         const controller = new AbortController();
         const timeoutId = setTimeout(() => controller.abort(), 15000);
-        const url = `https://generativelanguage.googleapis.com/v1beta/models/${currentModel}:generateContent?key=${appState.geminiApiKey}`;
-        const res = await fetch(url, {
+        const reqConfig = getGeminiRequestConfig(ep.version, ep.model, appState.geminiApiKey);
+        const res = await fetch(reqConfig.url, {
           method: 'POST',
           signal: controller.signal,
-          headers: { 'Content-Type': 'application/json' },
+          headers: reqConfig.headers,
           body: JSON.stringify({
             contents: [{ parts: [{ text: prompt }] }],
             generationConfig: { responseMimeType: 'application/json' }
@@ -676,14 +751,15 @@ ${fullText}`;
                 educations: Array.isArray(data.educations) ? data.educations : [],
                 skills: Array.isArray(data.skills) ? data.skills : []
               };
-              appState.geminiModel = currentModel;
-              await chrome.storage.local.set({ gemini_model: currentModel });
+              appState.geminiModel = ep.model;
+              appState.geminiApiVersion = ep.version;
+              await chrome.storage.local.set({ gemini_model: ep.model, gemini_api_version: ep.version });
               return;
             }
           }
         }
       } catch (e) {
-        console.warn(`Gemini attempt with model ${currentModel} failed:`, e);
+        console.warn(`Gemini attempt with ${ep.version}/${ep.model} failed:`, e);
       }
     }
   }
