@@ -42,7 +42,7 @@ const translations = {
       step1Title: "ورود و اتصال به جاب‌ویژن",
       step1Desc: "برای انتقال داده‌ها، حساب کاربری جاب‌ویژن شما شناسایی می‌شود.",
       step1Ask: "با این حساب ادامه می‌دهید؟",
-      step1Confirm: "تایید و ادامه ➔",
+      step1Confirm: "تایید و ادامه ←",
       step1Switch: "حساب دیگر / ورود مجدد",
       step1NotLogged: "نشست فعالی یافت نشد. لطفاً ابتدا در سایت جاب‌ویژن وارد شوید.",
       step1OpenLogin: "ورود به جاب‌ویژن ↗",
@@ -55,7 +55,7 @@ const translations = {
       step2KeyPlaceholder: "AIzaSy...",
       step2GetKey: "دریافت کلید از Google AI Studio ↗",
       step2Trust: "کلید شما صرفاً در مرورگر شما (chrome.storage.local) ذخیره شده و مستقیماً برای فراخوانی Gemini استفاده می‌شود.",
-      step2TestAndNext: "تست و ادامه ➔",
+      step2TestAndNext: "تست و ادامه ←",
       step2KeyInvalid: "کلید نامعتبر است یا ارتباط برقرار نشد.",
       step2KeyValid: "کلید معتبر است ✓",
 
@@ -85,7 +85,7 @@ const translations = {
       step5Title: "پایان همگام‌سازی",
       step5Summary: "{skills} مهارت و {exps} سابقه شغلی با موفقیت همگام‌سازی شد.",
       step5StarAsk: "اگر این ابزار کار شما را تسهیل کرده، با ثبت یک ستاره در گیت‌هاب از پروژه حمایت کنید:",
-      step5StartApp: "شروع استفاده از افزونه ➔",
+      step5StartApp: "شروع استفاده از افزونه ←",
       step5StarBtn: "⭐ ثبت استار در گیت‌هاب"
     },
     ledger: {
