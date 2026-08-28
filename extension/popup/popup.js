@@ -94,9 +94,12 @@ const elements = {
   autoDetectTokenBtn: document.getElementById('auto-detect-token-btn'),
   saveTokenBtn: document.getElementById('save-token-btn'),
 
-  // Overlay
+  // Overlay & Modal
   loadingOverlay: document.getElementById('loading-overlay'),
-  loadingText: document.getElementById('loading-text')
+  loadingText: document.getElementById('loading-text'),
+  githubStarModal: document.getElementById('github-star-modal'),
+  modalStarBtn: document.getElementById('modal-star-btn'),
+  modalDismissBtn: document.getElementById('modal-dismiss-btn')
 };
 
 /* ==========================================================
@@ -116,6 +119,20 @@ function setupEventListeners() {
       switchTab(targetTab);
     });
   });
+
+  // GitHub Star Modal listeners
+  if (elements.modalStarBtn) {
+    elements.modalStarBtn.addEventListener('click', async () => {
+      await chrome.storage.local.set({ github_starred: true });
+      if (elements.githubStarModal) elements.githubStarModal.classList.add('hidden');
+    });
+  }
+
+  if (elements.modalDismissBtn) {
+    elements.modalDismissBtn.addEventListener('click', () => {
+      if (elements.githubStarModal) elements.githubStarModal.classList.add('hidden');
+    });
+  }
 
   // Dropzone / File Select
   elements.browseBtn.addEventListener('click', () => elements.pdfInput.click());
@@ -1412,6 +1429,17 @@ async function reloadJobVisionTab() {
   } catch (e) {}
 }
 
+async function promptGitHubStar() {
+  try {
+    const { github_starred } = await chrome.storage.local.get('github_starred');
+    if (!github_starred && elements.githubStarModal) {
+      setTimeout(() => {
+        elements.githubStarModal.classList.remove('hidden');
+      }, 500);
+    }
+  } catch (e) {}
+}
+
 async function syncSection(section) {
   if (!appState.token) {
     alert('ابتدا به جاب‌ویژن متصل شوید.');
@@ -1439,6 +1467,7 @@ async function syncSection(section) {
     calculateDiffs();
     await reloadJobVisionTab();
     notifyPageToast(`بخش ${section} با موفقیت در جاب‌ویژن همگام‌سازی و صفحه به‌روزرسانی شد.`);
+    await promptGitHubStar();
   } catch (err) {
     console.error(`Sync error (${section}):`, err);
     alert(`خطا در همگام‌سازی بخش ${section}:\n` + err.message);
@@ -1501,8 +1530,10 @@ async function syncAll() {
     if (errors.length === 0) {
       notifyPageToast('تمام اطلاعات رزومه با موفقیت در جاب‌ویژن همگام‌سازی شدند! ✅');
       alert('🎉 تمام بخش‌های رزومه با موفقیت در جاب‌ویژن ذخیره و صفحه رزومه به‌روزرسانی شد!');
+      await promptGitHubStar();
     } else {
       alert('⚠️ همگام‌سازی با چند هشدار به پایان رسید:\n' + errors.join('\n'));
+      await promptGitHubStar();
     }
   } catch (err) {
     console.error('Sync all error:', err);
