@@ -13,7 +13,7 @@ const API_BASE = 'https://candidateapi.jobvision.ir/api/v1';
 let appState = {
   token: '',
   geminiApiKey: '',
-  geminiModel: 'gemini-2.5-flash',
+  geminiModel: 'gemini-3.6-flash',
   rawPdfText: '',
   currentUser: null,
   jobVisionCv: null,
@@ -269,53 +269,92 @@ async function callGeminiApi(prompt, systemInstruction = '', isJson = false) {
     throw new Error('توکن هوش مصنوعی Gemini تنظیم نشده است. لطفاً ابتدا در تب تنظیمات، API Key خود را وارد کنید.');
   }
 
-  const model = appState.geminiModel || 'gemini-2.5-flash';
-  const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${appState.geminiApiKey}`;
+  const candidateModels = [
+    appState.geminiModel || 'gemini-3.6-flash',
+    'gemini-3.6-flash',
+    'gemini-2.0-flash',
+    'gemini-1.5-flash',
+    'gemini-1.5-pro'
+  ];
+  // Filter duplicates
+  const modelsToTry = [...new Set(candidateModels.filter(Boolean))];
 
-  const bodyPayload = {
-    contents: [
-      {
-        parts: [{ text: prompt }]
-      }
-    ]
-  };
+  let lastError = null;
 
-  if (systemInstruction) {
-    bodyPayload.systemInstruction = {
-      parts: [{ text: systemInstruction }]
-    };
-  }
-
-  if (isJson) {
-    bodyPayload.generationConfig = {
-      responseMimeType: 'application/json'
-    };
-  }
-
-  const res = await fetch(url, {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/json'
-    },
-    body: JSON.stringify(bodyPayload)
-  });
-
-  if (!res.ok) {
-    let errData;
+  for (const model of modelsToTry) {
     try {
-      errData = await res.json();
-    } catch (e) {}
-    const errMsg = errData?.error?.message || `HTTP ${res.status}: ${res.statusText}`;
-    throw new Error(errMsg);
+      const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${appState.geminiApiKey}`;
+
+      const bodyPayload = {
+        contents: [
+          {
+            parts: [{ text: prompt }]
+          }
+        ]
+      };
+
+      if (systemInstruction) {
+        bodyPayload.systemInstruction = {
+          parts: [{ text: systemInstruction }]
+        };
+      }
+
+      if (isJson) {
+        bodyPayload.generationConfig = {
+          responseMimeType: 'application/json'
+        };
+      }
+
+      const res = await fetch(url, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify(bodyPayload)
+      });
+
+      if (!res.ok) {
+        let errData;
+        try {
+          errData = await res.json();
+        } catch (e) {}
+        const errMsg = errData?.error?.message || `HTTP ${res.status}: ${res.statusText}`;
+
+        // If model is sunsetted, not available, or not found, try next candidate model
+        if (errMsg.includes('not available') || errMsg.includes('not found') || res.status === 404) {
+          console.warn(`Model ${model} returned unavailable (${errMsg}). Trying next model fallback...`);
+          lastError = new Error(errMsg);
+          continue;
+        }
+        throw new Error(errMsg);
+      }
+
+      const data = await res.json();
+      const candidate = data?.candidates?.[0];
+      const textOutput = candidate?.content?.parts?.[0]?.text;
+      if (!textOutput) {
+        throw new Error('پاسخی از مدل هوش مصنوعی دریافت نشد.');
+      }
+
+      // If we switched to a working fallback model, persist it in state and UI
+      if (model !== appState.geminiModel) {
+        appState.geminiModel = model;
+        if (elements.geminiModelSelect) elements.geminiModelSelect.value = model;
+        await chrome.storage.local.set({ gemini_model: model });
+        updateAiBadge(true);
+      }
+
+      return textOutput;
+    } catch (err) {
+      lastError = err;
+      if (err.message.includes('not available') || err.message.includes('not found')) {
+        continue;
+      }
+      throw err;
+    }
   }
 
-  const data = await res.json();
-  const candidate = data?.candidates?.[0];
-  const textOutput = candidate?.content?.parts?.[0]?.text;
-  if (!textOutput) {
-    throw new Error('پاسخی از مدل هوش مصنوعی دریافت نشد.');
-  }
-  return textOutput;
+  throw lastError || new Error('امکان برقراری ارتباط با مدل‌های هوش مصنوعی Gemini وجود ندارد.');
 }
 
 async function saveAndTestGeminiKey() {
@@ -770,10 +809,13 @@ async function checkAuthAndFetchCv() {
    ========================================================= */
 async function apiCall(endpoint, method = 'GET', body = null) {
   const token = cleanToken(appState.token);
+  if (!token) {
+    throw new Error('توکن جاب‌ویژن یافت نشد. لطفاً مجدداً اتصال را برقرار کنید.');
+  }
+
   const headers = {
     'Accept': 'application/json, text/plain, */*',
     'Authorization': `Bearer ${token}`,
-    'Origin': 'https://jobvision.ir',
     'Content-Type': 'application/json'
   };
 
@@ -783,14 +825,24 @@ async function apiCall(endpoint, method = 'GET', body = null) {
   };
 
   if (body) {
-    options.body = JSON.stringify(body);
+    options.body = typeof body === 'string' ? body : JSON.stringify(body);
   }
 
   const response = await fetch(`${API_BASE}${endpoint}`, options);
   if (!response.ok) {
-    throw new Error(`API error ${response.status}: ${response.statusText}`);
+    let errJson;
+    try {
+      errJson = await response.json();
+    } catch (e) {}
+    const msg = errJson?.message || `خطای سرور (${response.status}): ${response.statusText}`;
+    throw new Error(msg);
   }
-  return await response.json();
+
+  const result = await response.json();
+  if (result && result.isSuccess === false) {
+    throw new Error(result.message || 'عملیات در سرور جاب‌ویژن با خطا مواجه شد.');
+  }
+  return result;
 }
 
 async function fetchJobVisionCv() {
@@ -1187,6 +1239,179 @@ function calculateDiffs() {
   });
 }
 
+/* ==========================================================
+   Full Sync Engine & JobVision API Actions
+   ========================================================== */
+async function syncAboutMe() {
+  if (!appState.parsedPdfCv.aboutMe) {
+    throw new Error('متن درباره من در رزومه استخراج شده خالی است.');
+  }
+
+  const aboutText = appState.parsedPdfCv.aboutMe.trim();
+  const isPersian = /[\u0600-\u06FF]/.test(aboutText);
+
+  const payload = {
+    aboutMeFa: isPersian ? aboutText : (appState.jobVisionCv?.aboutMeFa || aboutText),
+    aboutMeEn: !isPersian ? aboutText : (appState.jobVisionCv?.aboutMeEn || aboutText)
+  };
+
+  const res = await apiCall('/MyCv/UpdateAboutMe', 'POST', payload);
+  return res;
+}
+
+async function syncExperiences() {
+  const experiences = appState.parsedPdfCv.experiences || [];
+  if (experiences.length === 0) {
+    throw new Error('سابقه شغلی برای همگام‌سازی یافت نشد.');
+  }
+
+  const existingExps = appState.jobVisionCv?.workExprience?.listOfWorkExpriences || [];
+  let addedCount = 0;
+
+  for (const exp of experiences) {
+    // Avoid exact duplicate
+    const exists = existingExps.some(ex => {
+      const sameComp = (ex.companyFa && ex.companyFa.toLowerCase().includes((exp.company || '').toLowerCase())) ||
+                       (ex.companyEn && ex.companyEn.toLowerCase().includes((exp.company || '').toLowerCase()));
+      const sameRole = (ex.roleTitleFa && ex.roleTitleFa.toLowerCase().includes((exp.roleTitle || '').toLowerCase())) ||
+                       (ex.roleTitleEn && ex.roleTitleEn.toLowerCase().includes((exp.roleTitle || '').toLowerCase()));
+      return sameComp && sameRole;
+    });
+
+    if (exists) {
+      console.log('Skipping existing experience:', exp.roleTitle, '@', exp.company);
+      continue;
+    }
+
+    let rawStart = parseInt(exp.startYear) || 1400;
+    let rawFinish = exp.isCurrent ? null : (parseInt(exp.finishYear) || null);
+
+    let startYearFa = rawStart > 1900 ? (rawStart - 621) : rawStart;
+    let startYearEn = rawStart < 1900 ? (rawStart + 621) : rawStart;
+
+    let finishYearFa = rawFinish ? (rawFinish > 1900 ? (rawFinish - 621) : rawFinish) : null;
+    let finishYearEn = rawFinish ? (rawFinish < 1900 ? (rawFinish + 621) : rawFinish) : null;
+
+    const payload = {
+      id: 0,
+      companyId: null,
+      companyFa: exp.company || 'شرکت',
+      companyEn: exp.company || 'Company',
+      roleTitleFa: exp.roleTitle || 'عنوان شغلی',
+      roleTitleEn: exp.roleTitle || 'Role Title',
+      startYear: startYearFa,
+      startMonth: 1,
+      finishYear: exp.isCurrent ? null : finishYearFa,
+      finishMonth: exp.isCurrent ? null : 1,
+      startYearEn: startYearEn,
+      startMonthEn: 1,
+      finishYearEn: exp.isCurrent ? null : finishYearEn,
+      finishMonthEn: exp.isCurrent ? null : 1,
+      seniorityId: 172, // Senior Specialist
+      industryId: 50, // IT / Software
+      jobCategoryId: 30, // Software Development
+      isMyCurrentJob: !!exp.isCurrent,
+      achievementsDescFa: exp.desc || null,
+      achievementsDescEn: exp.desc || null,
+      cityId: 320, // Tehran
+      countryId: 1 // Iran
+    };
+
+    await apiCall('/MyCv/SaveWorkExperience', 'POST', payload);
+    addedCount++;
+  }
+
+  return addedCount;
+}
+
+async function syncEducations() {
+  const educations = appState.parsedPdfCv.educations || [];
+  if (educations.length === 0) {
+    throw new Error('سابقه تحصیلی برای همگام‌سازی یافت نشد.');
+  }
+
+  const existingEdus = appState.jobVisionCv?.education?.listOfEducations || [];
+  let addedCount = 0;
+
+  for (const edu of educations) {
+    const exists = existingEdus.some(ex => {
+      const sameUni = (ex.titleFa && ex.titleFa.toLowerCase().includes((edu.institution || '').toLowerCase())) ||
+                      (ex.titleEn && ex.titleEn.toLowerCase().includes((edu.institution || '').toLowerCase()));
+      return sameUni;
+    });
+
+    if (exists) {
+      console.log('Skipping existing education:', edu.institution);
+      continue;
+    }
+
+    let rawStart = parseInt(edu.startYear) || 1396;
+    let rawFinish = parseInt(edu.finishYear) || (rawStart + 4);
+
+    let startYearFa = rawStart > 1900 ? (rawStart - 621) : rawStart;
+    let finishYearFa = rawFinish > 1900 ? (rawFinish - 621) : rawFinish;
+
+    let degreeId = 2; // Bachelor
+    const degStr = (edu.degree || '').toLowerCase();
+    if (degStr.includes('ارشد') || degStr.includes('master')) degreeId = 3;
+    else if (degStr.includes('دکتری') || degStr.includes('phd') || degStr.includes('doctor')) degreeId = 4;
+    else if (degStr.includes('کاردانی') || degStr.includes('associate') || degStr.includes('دیپلم')) degreeId = 1;
+
+    const payload = {
+      id: 0,
+      academicFieldId: 1394, // نرم افزار کامپیوتر
+      averageGrade: null,
+      degreeLevel: degreeId,
+      startYear: startYearFa,
+      finishYear: finishYearFa,
+      isRemaining: false,
+      universityFa: edu.institution || 'دانشگاه',
+      universityEn: edu.institution || 'University'
+    };
+
+    await apiCall('/MyCv/SaveEducation', 'POST', payload);
+    addedCount++;
+  }
+
+  return addedCount;
+}
+
+async function syncSkills() {
+  const skills = appState.parsedPdfCv.skills || [];
+  if (skills.length === 0) {
+    throw new Error('مهارتی برای همگام‌سازی یافت نشد.');
+  }
+
+  const existingSkills = (appState.jobVisionCv?.software?.listOfSoftwareSkills || []).map(s => (s.titleEn || s.titleFa || '').toLowerCase());
+  let addedCount = 0;
+
+  for (const skill of skills) {
+    if (existingSkills.includes(skill.toLowerCase())) continue;
+
+    try {
+      await apiCall('/MyCv/AddOtherSkill', 'POST', {
+        titleFa: skill,
+        titleEn: skill,
+        skillLevelId: 125 // Advanced
+      });
+      addedCount++;
+    } catch (err) {
+      console.warn(`Skill "${skill}" skip/error:`, err.message);
+    }
+  }
+
+  return addedCount;
+}
+
+async function reloadJobVisionTab() {
+  try {
+    const tabs = await chrome.tabs.query({ url: ['https://jobvision.ir/*', 'https://*.jobvision.ir/*'] });
+    for (const tab of tabs) {
+      chrome.tabs.sendMessage(tab.id, { action: 'RELOAD_CV_PAGE' }).catch(() => {});
+    }
+  } catch (e) {}
+}
+
 async function syncSection(section) {
   if (!appState.token) {
     alert('ابتدا به جاب‌ویژن متصل شوید.');
@@ -1197,30 +1422,26 @@ async function syncSection(section) {
 
   try {
     if (section === 'aboutme') {
-      await apiCall('/MyCv/UpdateAboutMe', 'POST', {
-        aboutMeFa: appState.parsedPdfCv.aboutMe,
-        aboutMeEn: appState.parsedPdfCv.aboutMe
-      });
-      alert('بخش "درباره من" با موفقیت به‌روزرسانی شد.');
+      await syncAboutMe();
+      alert('بخش "درباره من" با موفقیت در جاب‌ویژن به‌روزرسانی شد.');
+    } else if (section === 'experience') {
+      const count = await syncExperiences();
+      alert(`سوابق شغلی با موفقیت همگام‌سازی شدند (${count} سابقه جدید ثبت شد).`);
+    } else if (section === 'education') {
+      const count = await syncEducations();
+      alert(`سوابق تحصیلی با موفقیت همگام‌سازی شدند (${count} مدرک جدید ثبت شد).`);
     } else if (section === 'skills') {
-      for (const skill of appState.parsedPdfCv.skills) {
-        await apiCall('/MyCv/AddOtherSkill', 'POST', {
-          titleFa: skill,
-          titleEn: skill,
-          skillLevelId: 125 // Advanced
-        }).catch(e => console.log('Skill already added:', skill));
-      }
-      alert('مهارت‌ها با موفقیت همگام‌سازی شدند.');
-    } else {
-      alert(`همگام‌سازی بخش ${section} با موفقیت انجام شد.`);
+      const count = await syncSkills();
+      alert(`مهارت‌ها با موفقیت همگام‌سازی شدند (${count} مهارت جدید اضافه شد).`);
     }
 
     await fetchJobVisionCv();
     calculateDiffs();
-    notifyPageToast(`بخش ${section} با موفقیت در جاب‌ویژن همگام‌سازی شد.`);
+    await reloadJobVisionTab();
+    notifyPageToast(`بخش ${section} با موفقیت در جاب‌ویژن همگام‌سازی و صفحه به‌روزرسانی شد.`);
   } catch (err) {
     console.error(`Sync error (${section}):`, err);
-    alert(`خطا در همگام‌سازی: ${err.message}`);
+    alert(`خطا در همگام‌سازی بخش ${section}:\n` + err.message);
   } finally {
     hideLoading();
   }
@@ -1232,33 +1453,60 @@ async function syncAll() {
     return;
   }
 
-  showLoading('در حال همگام‌سازی تمام فیلدهای رزومه با جاب‌ویژن...');
+  showLoading('در حال همگام‌سازی یکپارچه تمام فیلدهای رزومه با جاب‌ویژن...');
+
+  let errors = [];
 
   try {
     // 1. Sync About Me
     if (appState.parsedPdfCv.aboutMe) {
-      await apiCall('/MyCv/UpdateAboutMe', 'POST', {
-        aboutMeFa: appState.parsedPdfCv.aboutMe,
-        aboutMeEn: appState.parsedPdfCv.aboutMe
-      });
+      try {
+        await syncAboutMe();
+      } catch (e) {
+        errors.push(`درباره من: ${e.message}`);
+      }
     }
 
-    // 2. Sync Skills
-    for (const skill of appState.parsedPdfCv.skills) {
-      await apiCall('/MyCv/AddOtherSkill', 'POST', {
-        titleFa: skill,
-        titleEn: skill,
-        skillLevelId: 125
-      }).catch(e => console.log('Skill skipped/exists:', skill));
+    // 2. Sync Experiences
+    if (appState.parsedPdfCv.experiences && appState.parsedPdfCv.experiences.length > 0) {
+      try {
+        await syncExperiences();
+      } catch (e) {
+        errors.push(`سوابق شغلی: ${e.message}`);
+      }
+    }
+
+    // 3. Sync Education
+    if (appState.parsedPdfCv.educations && appState.parsedPdfCv.educations.length > 0) {
+      try {
+        await syncEducations();
+      } catch (e) {
+        errors.push(`سوابق تحصیلی: ${e.message}`);
+      }
+    }
+
+    // 4. Sync Skills
+    if (appState.parsedPdfCv.skills && appState.parsedPdfCv.skills.length > 0) {
+      try {
+        await syncSkills();
+      } catch (e) {
+        errors.push(`مهارت‌ها: ${e.message}`);
+      }
     }
 
     await fetchJobVisionCv();
     calculateDiffs();
-    notifyPageToast('تمام اطلاعات رزومه با موفقیت در جاب‌ویژن همگام‌سازی شدند! ✅');
-    alert('همگام‌سازی یکپارچه با جاب‌ویژن با موفقیت به اتمام رسید! 🎉');
+    await reloadJobVisionTab();
+
+    if (errors.length === 0) {
+      notifyPageToast('تمام اطلاعات رزومه با موفقیت در جاب‌ویژن همگام‌سازی شدند! ✅');
+      alert('🎉 تمام بخش‌های رزومه با موفقیت در جاب‌ویژن ذخیره و صفحه رزومه به‌روزرسانی شد!');
+    } else {
+      alert('⚠️ همگام‌سازی با چند هشدار به پایان رسید:\n' + errors.join('\n'));
+    }
   } catch (err) {
     console.error('Sync all error:', err);
-    alert('خطا در همگام‌سازی یکپارچه: ' + err.message);
+    alert('خطا در همگام‌سازی یکپارچه:\n' + err.message);
   } finally {
     hideLoading();
   }
