@@ -1,0 +1,49 @@
+{
+  "manifest_version": 3,
+  "name": "JobVision CV Sync Pro",
+  "version": "1.0.0",
+  "description": "Seamlessly parse your PDF resume and sync fields directly with JobVision (جاب ویژن).",
+  "icons": {
+    "16": "icons/icon-16.png",
+    "48": "icons/icon-48.png",
+    "128": "icons/icon-128.png"
+  },
+  "permissions": [
+    "storage",
+    "activeTab",
+    "scripting",
+    "tabs",
+    "cookies"
+  ],
+  "host_permissions": [
+    "https://jobvision.ir/*",
+    "https://*.jobvision.ir/*",
+    "https://candidateapi.jobvision.ir/*",
+    "https://account.jobvision.ir/*",
+    "https://generativelanguage.googleapis.com/*"
+  ],
+  "action": {
+    "default_popup": "popup/popup.html",
+    "default_icon": {
+      "16": "icons/icon-16.png",
+      "48": "icons/icon-48.png",
+      "128": "icons/icon-128.png"
+    }
+  },
+  "background": {
+    "service_worker": "scripts/background.js"
+  },
+  "content_scripts": [
+    {
+      "matches": ["https://jobvision.ir/*", "https://*.jobvision.ir/*"],
+      "js": ["scripts/content.js"],
+      "run_at": "document_idle"
+    }
+  ],
+  "web_accessible_resources": [
+    {
+      "resources": ["lib/pdf.worker.min.js"],
+      "matches": ["https://jobvision.ir/*", "https://*.jobvision.ir/*"]
+    }
+  ]
+}

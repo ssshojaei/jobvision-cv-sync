@@ -1,0 +1,351 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>JobVision CV Sync</title>
+  <link rel="stylesheet" href="popup.css">
+</head>
+<body>
+  <div class="app-container">
+    <!-- Header -->
+    <header class="app-header">
+      <div class="brand">
+        <div class="logo-icon">JV</div>
+        <div>
+          <h1>همگام‌ساز رزومه جاب‌ویژن</h1>
+          <p class="subtitle">JobVision CV Sync Pro</p>
+        </div>
+      </div>
+      <div class="auth-status" id="auth-status-badge">
+        <span class="status-dot disconnected"></span>
+        <span id="auth-status-text">در حال بررسی...</span>
+      </div>
+    </header>
+
+    <!-- Navigation Tabs -->
+    <nav class="nav-tabs">
+      <button class="tab-btn active" data-tab="tab-upload">
+        <span class="tab-icon">📄</span>
+        <span>بارگذاری رزومه</span>
+      </button>
+      <button class="tab-btn" data-tab="tab-sync">
+        <span class="tab-icon">🔄</span>
+        <span>تطبیق و همگام‌سازی</span>
+      </button>
+      <button class="tab-btn" data-tab="tab-settings">
+        <span class="tab-icon">⚙️</span>
+        <span>تنظیمات</span>
+      </button>
+    </nav>
+
+    <!-- Main Content Area -->
+    <main class="content-area">
+      <!-- TAB 1: Upload & Parse PDF -->
+      <section id="tab-upload" class="tab-content active">
+        <div class="upload-dropzone" id="dropzone">
+          <input type="file" id="pdf-input" accept="application/pdf" class="file-input">
+          <div class="dropzone-inner">
+            <div class="upload-icon">📂</div>
+            <h3>فایل رزومه PDF خود را انتخاب کنید</h3>
+            <p>یا فایل را بکشید و در این قسمت رها کنید (فارسی و انگلیسی)</p>
+            <button class="btn btn-secondary" id="browse-btn">انتخاب فایل PDF</button>
+          </div>
+        </div>
+
+        <div id="file-info" class="file-info hidden">
+          <div class="file-card">
+            <span class="file-name" id="selected-file-name">resume.pdf</span>
+            <span class="file-size" id="selected-file-size">1.2 MB</span>
+            <button class="btn-icon" id="clear-file-btn" title="حذف">✕</button>
+          </div>
+          <div class="ai-banner">
+            <div class="ai-banner-content">
+              <span class="ai-sparkle">✨</span>
+              <div>
+                <strong>دستیار هوش مصنوعی Gemini</strong>
+                <p>استخراج ساختاریافته، هوشمند و بهینه‌سازی شده برای جاب‌ویژن</p>
+              </div>
+            </div>
+            <button class="btn btn-ai btn-sm" id="ai-reparse-btn">✨ تحلیل مجدد با Gemini AI</button>
+          </div>
+        </div>
+
+        <!-- Extraction Preview -->
+        <div id="parsed-data-section" class="parsed-section hidden">
+          <div class="section-header">
+            <h4>اطلاعات استخراج شده از رزومه</h4>
+            <span class="badge" id="parsed-fields-count">0 بخش شناسایی شد</span>
+          </div>
+
+          <div class="accordion">
+            <!-- Personal Info -->
+            <div class="accordion-item">
+              <button class="accordion-header">
+                <span>👤 درباره من و اطلاعات فردی</span>
+                <span class="chevron">▼</span>
+              </button>
+              <div class="accordion-body">
+                <div class="form-group">
+                  <label>نام و نام خانوادگی:</label>
+                  <input type="text" id="pdf-fullname" class="input-field" placeholder="نام">
+                </div>
+                <div class="form-group">
+                  <label>عنوان شغلی:</label>
+                  <input type="text" id="pdf-jobtitle" class="input-field" placeholder="عنوان شغلی">
+                </div>
+                <div class="form-group">
+                  <div class="label-with-action">
+                    <label>درباره من (خلاصه رزومه):</label>
+                    <button type="button" class="btn-link-ai" id="ai-improve-aboutme-btn">✨ بازنویسی حرفه‌ای با AI</button>
+                  </div>
+                  <textarea id="pdf-aboutme" class="textarea-field" rows="4" placeholder="متن خلاصه رزومه"></textarea>
+                </div>
+              </div>
+            </div>
+
+            <!-- Work Experiences -->
+            <div class="accordion-item">
+              <button class="accordion-header">
+                <span>💼 سوابق شغلی (<span id="count-exp">0</span>)</span>
+                <span class="chevron">▼</span>
+              </button>
+              <div class="accordion-body" id="pdf-experiences-container">
+                <!-- Dynamically populated -->
+              </div>
+            </div>
+
+            <!-- Education -->
+            <div class="accordion-item">
+              <button class="accordion-header">
+                <span>🎓 سوابق تحصیلی (<span id="count-edu">0</span>)</span>
+                <span class="chevron">▼</span>
+              </button>
+              <div class="accordion-body" id="pdf-education-container">
+                <!-- Dynamically populated -->
+              </div>
+            </div>
+
+            <!-- Skills -->
+            <div class="accordion-item">
+              <button class="accordion-header">
+                <span>⚡ مهارت‌ها و نرم‌افزارها (<span id="count-skills">0</span>)</span>
+                <span class="chevron">▼</span>
+              </button>
+              <div class="accordion-body">
+                <div class="skills-tags-container" id="pdf-skills-container"></div>
+                <div class="add-skill-row">
+                  <input type="text" id="new-skill-input" placeholder="افزودن مهارت جدید...">
+                  <button class="btn btn-sm btn-secondary" id="add-skill-btn">افزودن</button>
+                  <button type="button" class="btn btn-sm btn-ai" id="ai-suggest-skills-btn">✨ پیشنهاد مهارت‌های مرتبط</button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="action-bar">
+            <button class="btn btn-primary btn-block" id="go-to-sync-btn">
+              مرحله بعد: بررسی تفاوت‌ها و همگام‌سازی ➔
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 2: Sync & Diff -->
+      <section id="tab-sync" class="tab-content">
+        <div class="sync-top-banner">
+          <div>
+            <h3>همگام‌سازی فیلدهای رزومه با جاب‌ویژن</h3>
+            <p>مقایسه وضعیت فعلی جاب‌ویژن با محتوای استخراج‌شده از رزومه PDF</p>
+          </div>
+          <button class="btn btn-sm btn-secondary" id="refresh-jv-btn">🔄 بارگذاری مجدد از جاب‌ویژن</button>
+        </div>
+
+        <div class="diff-summary-cards">
+          <div class="diff-card">
+            <span class="diff-num" id="diff-count-exp">0</span>
+            <span class="diff-label">سوابق شغلی جدید/ویرایش</span>
+          </div>
+          <div class="diff-card">
+            <span class="diff-num" id="diff-count-edu">0</span>
+            <span class="diff-label">سوابق تحصیلی</span>
+          </div>
+          <div class="diff-card">
+            <span class="diff-num" id="diff-count-skills">0</span>
+            <span class="diff-label">مهارت‌های جدید</span>
+          </div>
+        </div>
+
+        <!-- Granular Sync Sections -->
+        <div class="sync-sections-list">
+          <!-- About Me Section -->
+          <div class="sync-card">
+            <div class="sync-card-header">
+              <div class="sync-card-title">
+                <span class="icon">📝</span>
+                <div>
+                  <strong>درباره من (About Me)</strong>
+                  <span class="status-hint" id="sync-hint-aboutme">آماده بررسی</span>
+                </div>
+              </div>
+              <button class="btn btn-sm btn-primary sync-section-btn" data-section="aboutme">همگام‌سازی این بخش</button>
+            </div>
+            <div class="diff-comparison" id="diff-box-aboutme">
+              <div class="diff-column current">
+                <div class="column-title">در جاب‌ویژن فعلی:</div>
+                <div class="column-content" id="jv-current-aboutme">-</div>
+              </div>
+              <div class="diff-column target">
+                <div class="column-title">از فایل رزومه:</div>
+                <div class="column-content" id="pdf-target-aboutme">-</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Experience Section -->
+          <div class="sync-card">
+            <div class="sync-card-header">
+              <div class="sync-card-title">
+                <span class="icon">💼</span>
+                <div>
+                  <strong>سوابق شغلی (Work Experiences)</strong>
+                  <span class="status-hint" id="sync-hint-exp">آماده بررسی</span>
+                </div>
+              </div>
+              <button class="btn btn-sm btn-primary sync-section-btn" data-section="experience">همگام‌سازی این بخش</button>
+            </div>
+            <div class="diff-list" id="diff-box-exp">
+              <!-- Dynamically populated -->
+            </div>
+          </div>
+
+          <!-- Education Section -->
+          <div class="sync-card">
+            <div class="sync-card-header">
+              <div class="sync-card-title">
+                <span class="icon">🎓</span>
+                <div>
+                  <strong>سوابق تحصیلی (Education)</strong>
+                  <span class="status-hint" id="sync-hint-edu">آماده بررسی</span>
+                </div>
+              </div>
+              <button class="btn btn-sm btn-primary sync-section-btn" data-section="education">همگام‌سازی این بخش</button>
+            </div>
+            <div class="diff-list" id="diff-box-edu">
+              <!-- Dynamically populated -->
+            </div>
+          </div>
+
+          <!-- Skills Section -->
+          <div class="sync-card">
+            <div class="sync-card-header">
+              <div class="sync-card-title">
+                <span class="icon">⚡</span>
+                <div>
+                  <strong>مهارت‌ها (Skills)</strong>
+                  <span class="status-hint" id="sync-hint-skills">آماده بررسی</span>
+                </div>
+              </div>
+              <button class="btn btn-sm btn-primary sync-section-btn" data-section="skills">همگام‌سازی این بخش</button>
+            </div>
+            <div class="diff-list" id="diff-box-skills">
+              <!-- Dynamically populated -->
+            </div>
+          </div>
+        </div>
+
+        <!-- Full Sync Action Bar -->
+        <div class="action-bar sticky-bottom">
+          <button class="btn btn-success btn-block" id="sync-all-btn">
+            ⚡ همگام‌سازی یکپارچه تمام بخش‌ها (Sync All)
+          </button>
+        </div>
+      </section>
+
+      <!-- TAB 3: Settings -->
+      <section id="tab-settings" class="tab-content">
+        <!-- Gemini AI Settings -->
+        <div class="settings-group ai-settings-card">
+          <div class="settings-group-header">
+            <div class="ai-badge-header">
+              <span class="ai-sparkle">✨</span>
+              <div>
+                <h3>هوش مصنوعی Google Gemini</h3>
+                <p class="settings-desc">تحلیل هوشمند رزومه، استخراج فیلدها و بازنویسی تخصصی متن‌ها</p>
+              </div>
+            </div>
+            <span class="badge badge-ai" id="ai-status-badge">غیرفعال</span>
+          </div>
+
+          <div class="form-group">
+            <label>توکن دسترسی هوش مصنوعی (Gemini API Key):</label>
+            <input type="password" id="gemini-key-input" class="input-field font-mono" placeholder="AIzaSy...">
+            <small class="form-hint">
+              کلید رایگان خود را از <a href="https://aistudio.google.com/app/apikey" target="_blank" class="link">Google AI Studio</a> دریافت کنید.
+            </small>
+          </div>
+
+          <div class="form-group">
+            <label>مدل هوش مصنوعی (Gemini Model):</label>
+            <select id="gemini-model-select" class="select-field">
+              <option value="gemini-2.5-flash" selected>Gemini 2.5 Flash (پیش‌فرض سریع و دقیق)</option>
+              <option value="gemini-2.0-flash">Gemini 2.0 Flash</option>
+              <option value="gemini-1.5-flash">Gemini 1.5 Flash</option>
+              <option value="gemini-1.5-pro">Gemini 1.5 Pro</option>
+            </select>
+          </div>
+
+          <div class="btn-row">
+            <button class="btn btn-ai" id="save-gemini-btn">✨ ذخیره و تست هوش مصنوعی</button>
+          </div>
+        </div>
+
+        <!-- JobVision Authentication Settings -->
+        <div class="settings-group">
+          <h3>اتصال به جاب‌ویژن</h3>
+          <p class="settings-desc">توکن احراز هویت جاب‌ویژن معمولاً به صورت خودکار از تب فعال خوانده می‌شود.</p>
+          
+          <div class="form-group">
+            <label>توکن دسترسی جاب‌ویژن (Bearer Token):</label>
+            <textarea id="token-input" class="textarea-field font-mono" rows="3" placeholder="Bearer eyJhbGci..."></textarea>
+          </div>
+
+          <div class="btn-row">
+            <button class="btn btn-secondary" id="auto-detect-token-btn">🔍 تشخیص خودکار از جاب‌ویژن</button>
+            <button class="btn btn-primary" id="save-token-btn">ذخیره و تست اتصال</button>
+          </div>
+        </div>
+
+        <div class="settings-group">
+          <h3>تنظیمات استخراج رزومه</h3>
+          <div class="form-group">
+            <label>زبان پیش‌فرض رزومه:</label>
+            <select id="resume-lang" class="select-field">
+              <option value="auto">تشخیص خودکار (فارسی / انگلیسی)</option>
+              <option value="fa">فارسی</option>
+              <option value="en">English</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>استراتژی تاریخ:</label>
+            <select id="date-strategy" class="select-field">
+              <option value="auto">تبدیل خودکار میلادی به شمسی و برعکس</option>
+              <option value="exact">حفظ فرمت موجود</option>
+            </select>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- Global Notification/Loading Overlay -->
+    <div id="loading-overlay" class="loading-overlay hidden">
+      <div class="spinner"></div>
+      <div id="loading-text" class="loading-text">در حال پردازش...</div>
+    </div>
+  </div>
+
+  <!-- Scripts -->
+  <script src="../lib/pdf.min.js"></script>
+  <script src="popup.js"></script>
+</body>
+</html>
